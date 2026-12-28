@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>居民</title>
+<!-- Every species in every pose. ?coat=1 other coats, ?k=3 size, ?wear=glasses, ?hat=cap, ?only=duck,panda, ?heads for the 26 px heads -->
+<style>body{margin:0;font:11px/1.4 "PingFang SC",sans-serif}main{padding:10px 14px}main.night{background:#4a4260;color:#f4ecdc}main.day{background:#e6d7bd;color:#221c2b}.r{display:flex;align-items:flex-end;gap:6px}.r b{width:44px;font-weight:400}svg{display:block}.h{display:flex;flex-wrap:wrap;gap:6px;width:1140px}</style>
+<script type="module">
+import { SPECIES, resident, draw, avatar } from '../js/animals.js';
+const Q = new URLSearchParams(location.search), k = +(Q.get('k') || 1.5), n = +(Q.get('coat') || 0), only = Q.get('only')?.split(',');
+const names = Object.keys(SPECIES).filter(s => !only || only.includes(s));
+const look = (sp, i, o = {}) => { const S = SPECIES[sp], at = (l, j) => l.split(' ')[j % l.split(' ').length]; return resident({ species: sp, coat: at(S.coats, n + i), pattern: ['plain', 'patch', 'blaze', 'freckles'][(i + n) % 4], accessory: Q.get('wear') ?? at(S.wears, i + n), hat: Q.get('hat') ?? (i % 3 ? '' : at(S.hats, i + n)), held: '', seed: i * 131 + n * 17 + 5, ...o }); };
+const cell = (q, p, m) => `<svg width="${76 * k}" height="${104 * k}" viewBox="-38 -90 76 104">${draw(q, p, m)}</svg>`;
+for (const t of (Q.get('t') || 'day,night').split(',')) document.body.insertAdjacentHTML('beforeend', `<main class="${t}">` + (Q.has('heads')
+  ? [26, 52].map(px => `<div class="h">${names.flatMap((sp, i) => ['', 'glasses', 'beret', 'beanie', 'leaf', 'flower', 'cap', 'straw'].filter(x => !x || (SPECIES[sp].hats + SPECIES[sp].wears).includes(x)).map(x => avatar(look(sp, i, { accessory: x === 'glasses' ? x : '', hat: x === 'glasses' ? '' : x }), px))).join('')}</div><br>`).join('')
+  : `<div class="r" style="flex-wrap:wrap">${names.map((sp, i) => `<div class="r"><b>${sp}</b>${[['front', 'dot'], ['sit'], ['read'], ['write'], ['cal'], ['rest']].map(([p, m]) => cell(look(sp, i), p, m)).join('')}</div>`).join('')}</div>`) + '</main>');
+</script>

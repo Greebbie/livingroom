@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>html, body { margin: 0; background: transparent } svg { display: block }</style>
+<script type="module">
+// One resident's head, by the same hand that draws the room. ?hat=0 is the plain
+// head for the menu bar; ?ground=0 leaves the wall out.
+import { resident, avatar } from '../../../ui/js/animals.js';
+const q = new URLSearchParams(location.search), on = k => q.get(k) !== '0';
+const bear = resident({ species: 'bear', coat: 'cream', pattern: 'plain', accessory: on('hat') ? 'scarf' : '', hat: on('hat') ? 'beret' : '', held: '', seed: 125 });
+document.body.innerHTML = avatar(bear, 832, on('ground') ? '#d3c0a1' : '');
+</script>

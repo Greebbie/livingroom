@@ -1,0 +1,22 @@
+[
+  {
+    "id": "day_end",
+    "name": "Minutes",
+    "prompt": "There is a new file with meeting notes. First read skills/minutes/SKILL.md and follow its steps one by one: write the minutes and deliver them, propose a ticket for what needs one, and ask the user what was not clear.",
+    "on": {
+      "folder": "Meeting notes",
+      "match": ""
+    },
+    "enabled": false,
+    "missed": "skip"
+  },
+  {
+    "id": "follow_up",
+    "name": "Weekly follow-up",
+    "prompt": "Tell the user which to-dos are due or nearly due. First read skills/follow-up/SKILL.md and follow its steps.",
+    "cron": "0 16 * * 5",
+    "timezone": "",
+    "enabled": false,
+    "missed": "catch_up"
+  }
+]

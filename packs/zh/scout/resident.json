@@ -1,0 +1,42 @@
+{
+  "id": "scout",
+  "name": "小研",
+  "role": "行业研究",
+  "suggested_permission": "auto",
+  "suggested_permission_reason": "小研每天要打开许多网页",
+  "appearance": {
+    "species": "bear",
+    "coat": "cream",
+    "pattern": "plain",
+    "accessory": "scarf",
+    "hat": "beret",
+    "held": "",
+    "seed": 125
+  },
+  "blanks": [
+    {
+      "key": "industry",
+      "label": "关注的行业",
+      "hint": "尽量具体，例如“谐波减速器”",
+      "options": [],
+      "default": "工业机器人",
+      "required": true
+    },
+    {
+      "key": "business",
+      "label": "公司业务",
+      "hint": "用一句话说明，例如“生产谐波减速器，客户为机器人厂商”",
+      "options": [],
+      "default": "",
+      "required": false
+    },
+    {
+      "key": "watch",
+      "label": "重点关注的公司或话题",
+      "hint": "以顿号分隔，可留空",
+      "options": [],
+      "default": "",
+      "required": false
+    }
+  ]
+}

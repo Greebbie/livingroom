@@ -1,0 +1,95 @@
+{
+  "name": "create_ticket",
+  "title": "Create ticket",
+  "service": "tickets",
+  "confirm_label": "Create ticket",
+  "decline_label": "Not now",
+  "done": "Ticket created: {{result.id}}",
+  "fields": {
+    "customer": {
+      "label": "Customer",
+      "required": true,
+      "hint": "Which customer"
+    },
+    "device": {
+      "label": "Device",
+      "required": false,
+      "hint": "If none, write: not stated"
+    },
+    "task": {
+      "label": "Task",
+      "required": true
+    },
+    "owner": {
+      "label": "Owner",
+      "required": true,
+      "hint": "Name of one person, only if the meeting named them"
+    },
+    "due": {
+      "label": "Due date",
+      "required": true,
+      "hint": "Format: 2026-12-30"
+    },
+    "minutes_file": {
+      "label": "Minutes",
+      "required": true,
+      "type": "delivery_file",
+      "hint": "File name of the minutes you delivered"
+    }
+  },
+  "preview": [
+    "customer",
+    "device",
+    "task",
+    "owner",
+    "due",
+    "minutes_file"
+  ],
+  "submit": {
+    "http": {
+      "method": "POST",
+      "url": "{{conn.base}}/tickets",
+      "headers": {
+        "Authorization": "Bearer {{conn.key}}"
+      },
+      "body": {
+        "op": "{{op_id}}",
+        "customer": "{{customer}}",
+        "device": "{{device}}",
+        "task": "{{task}}",
+        "owner": "{{owner}}",
+        "due": "{{due}}",
+        "source": "{{minutes_file}}"
+      }
+    }
+  },
+  "verify": {
+    "http": {
+      "method": "GET",
+      "url": "{{conn.base}}/tickets?op={{op_id}}",
+      "headers": {
+        "Authorization": "Bearer {{conn.key}}"
+      }
+    },
+    "result": {
+      "items": "tickets",
+      "id": "id",
+      "url": "url",
+      "match": {
+        "op": "{{op_id}}"
+      }
+    }
+  },
+  "followups": [
+    {
+      "name": "link_minutes",
+      "title": "Add the ticket link to the minutes",
+      "failed_text": "The minutes were not updated",
+      "file_append": {
+        "root": "{{delivery_dir}}",
+        "path": "{{minutes_file}}",
+        "text": "Ticket: [{{result.id}}]({{result.url}}) ({{task}}, {{owner}}, {{due}})"
+      }
+    }
+  ]
+}

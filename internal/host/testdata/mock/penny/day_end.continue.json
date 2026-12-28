@@ -1,0 +1,17 @@
+{
+  "beats": [
+    {
+      "step": "正在写入 memory/todo.md",
+      "wait_ms": 500,
+      "write": "memory/todo.md",
+      "content": "- 月亮齿轮厂 三号机 主轴检查 陈工 12-30\n"
+    },
+    {
+      "outbox": {
+        "type": "note",
+        "text": "主轴检查已记入待办，我会在周五跟进时向你报告。"
+      }
+    }
+  ],
+  "say": ""
+}

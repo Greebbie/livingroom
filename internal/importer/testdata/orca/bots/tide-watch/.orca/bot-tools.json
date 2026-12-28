@@ -1,0 +1,22 @@
+{
+  "servers": [
+    {
+      "name": "harbor",
+      "url": "https://harbor.example.com/mcp?api_key=URLKEY-SENTINEL",
+      "headers": {
+        "Authorization": "Bearer HEADER-SENTINEL"
+      }
+    },
+    {
+      "name": "charts",
+      "command": "npx",
+      "args": [
+        "-y",
+        "charts-mcp"
+      ],
+      "env": {
+        "CHARTS_KEY": "ENV-SENTINEL"
+      }
+    }
+  ]
+}

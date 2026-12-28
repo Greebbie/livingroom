@@ -1,0 +1,24 @@
+{
+  "beats": [
+    {
+      "step": "正在读取 reported.md",
+      "wait_ms": 800
+    },
+    {
+      "step": "正在写入 weekly.md",
+      "wait_ms": 600,
+      "write": "weekly.md",
+      "content": "# 每周回顾\n\n*内容为虚构。*\n\n本周有新进展的是减速器交期：甲公司确认仅涉及两个型号。我上周判断为全线调整，现更正。\n"
+    },
+    {
+      "outbox": {
+        "type": "delivery",
+        "title": "本周回顾",
+        "file": "weekly.md",
+        "summary": "减速器交期调整仅涉及两个型号，我更正了上周的判断。",
+        "buttons": []
+      }
+    }
+  ],
+  "say": ""
+}

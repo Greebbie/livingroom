@@ -1,0 +1,43 @@
+{
+  "id": "penny",
+  "name": "小秘",
+  "role": "会议秘书",
+  "appearance": {
+    "species": "owl",
+    "coat": "brown",
+    "pattern": "plain",
+    "accessory": "badge",
+    "hat": "cap",
+    "held": "",
+    "seed": 101
+  },
+  "services": [
+    {
+      "name": "tickets",
+      "title": "工单系统",
+      "base_url": "",
+      "needs_key": false
+    }
+  ],
+  "blanks": [
+    {
+      "key": "people",
+      "label": "常见参会人",
+      "hint": "姓名和分工，以顿号分隔，可留空",
+      "options": [],
+      "default": "",
+      "required": false
+    },
+    {
+      "key": "style",
+      "label": "纪要详细程度",
+      "hint": "",
+      "options": [
+        "仅结论和待办",
+        "包含讨论过程"
+      ],
+      "default": "仅结论和待办",
+      "required": true
+    }
+  ]
+}

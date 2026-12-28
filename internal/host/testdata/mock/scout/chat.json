@@ -1,0 +1,20 @@
+{
+  "beats": [
+    {
+      "step": "工作中",
+      "wait_ms": 700
+    },
+    {
+      "outbox": {
+        "type": "ask",
+        "question": "关于交期，你更关注哪个方面？",
+        "options": [
+          "对现有订单的影响",
+          "各供应商的说明"
+        ],
+        "allow_text": true
+      }
+    }
+  ],
+  "say": ""
+}

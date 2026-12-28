@@ -1,0 +1,28 @@
+{
+ "id": "1",
+ "ok": true,
+ "result": {
+  "bots": [
+   {
+    "id": "bot-tide",
+    "name": "潮汐",
+    "agent": "codex",
+    "paused": false,
+    "linked": [],
+    "specialty": "替码头值班的人看潮水表。每天提醒什么时候不能靠泊。",
+    "chats": {}
+   },
+   {
+    "id": "bot-gull",
+    "name": "海鸥",
+    "agent": "cursor",
+    "paused": true,
+    "linked": [],
+    "specialty": "数海鸥。",
+    "chats": {}
+   }
+  ],
+  "unreachable": []
+ },
+ "_meta": {}
+}

@@ -1,0 +1,39 @@
+{
+  "beats": [
+    {
+      "step": "正在读取 memory/周会.md",
+      "wait_ms": 900
+    },
+    {
+      "step": "正在写入 周会纪要.md",
+      "wait_ms": 900,
+      "write": "周会纪要.md",
+      "content": "# 周会纪要\n\n*内容为虚构。*\n\n## 已确定事项\n\n- 月亮齿轮厂的三号机下周二前完成主轴检查。\n\n## 待办\n\n- 主轴检查：陈工，12 月 30 日前。\n"
+    },
+    {
+      "outbox": {
+        "type": "delivery",
+        "title": "周会纪要",
+        "file": "周会纪要.md",
+        "summary": "确定一项：对月亮齿轮厂的三号机进行主轴检查。",
+        "buttons": []
+      }
+    },
+    {
+      "outbox": {
+        "type": "propose",
+        "action": "create_ticket",
+        "text": "纪要中有一项需要跟进，我已拟好工单。请确认以下内容，无误后我将创建。",
+        "content": {
+          "customer": "月亮齿轮厂",
+          "device": "三号机",
+          "task": "检查主轴异响",
+          "owner": "陈工",
+          "due": "2026-12-30",
+          "minutes_file": "周会纪要.md"
+        }
+      }
+    }
+  ],
+  "say": ""
+}

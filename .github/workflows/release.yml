@@ -1,0 +1,132 @@
+# Builds the installers and the example residents. See docs/RELEASE.md.
+name: release
+# Manual for now: a tag does not start it. Run on a tag, it also makes a draft release.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - name: The tag is the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(sed -n 's/.*Version *= "\(.*\)"/\1/p' internal/host/host.go)
+          [ "$GITHUB_REF_NAME" = "v$v" ] || { echo "tag $GITHUB_REF_NAME, but internal/host/host.go says $v"; exit 1; }
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+      - run: GOOS=windows GOARCH=amd64 go build ./...
+
+  macos:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: desktop/go.mod, cache-dependency-path: desktop/go.sum }
+      - run: go vet . && go test -count=1 .
+        working-directory: desktop
+      # A temporary keychain with the certificate and the notary login. Without
+      # the secrets nothing is set, and the builds below stay ad hoc.
+      - name: Prepare signing, if the secrets are there
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          if [ -z "$MACOS_CERTIFICATE" ]; then
+            echo "::notice::No MACOS_CERTIFICATE secret: the disk images are not signed."
+            exit 0
+          fi
+          for name in MACOS_CERTIFICATE_PWD APPLE_ID APPLE_TEAM_ID APPLE_APP_SPECIFIC_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::MACOS_CERTIFICATE is set, but $name is not."; exit 1; }
+          done
+          keychain=$RUNNER_TEMP/signing.keychain-db
+          password=$(openssl rand -hex 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf %s "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PWD" -f pkcs12 -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          # By its SHA-1, so that no name gets into the log.
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ { print $2; exit }')
+          [ -n "$identity" ] || { echo "::error::MACOS_CERTIFICATE holds no valid Developer ID Application identity."; exit 1; }
+          xcrun notarytool store-credentials livingroom --keychain "$keychain" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD"
+          {
+            echo "LIVINGROOM_SIGN_IDENTITY=$identity"
+            echo "LIVINGROOM_NOTARY_PROFILE=livingroom"
+            echo "LIVINGROOM_NOTARY_KEYCHAIN=$keychain"
+          } >> "$GITHUB_ENV"
+      - run: scripts/build-macos.sh arm64
+      - run: scripts/build-macos.sh intel
+      - name: Remove the signing keychain
+        if: always()
+        run: if [ -n "${LIVINGROOM_NOTARY_KEYCHAIN:-}" ]; then security delete-keychain "$LIVINGROOM_NOTARY_KEYCHAIN"; fi
+      - uses: actions/upload-artifact@v7
+        with: { name: macos, path: dist/*.dmg, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        with: { name: residents, path: dist/*.resident, if-no-files-found: error }
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: desktop/go.mod, cache-dependency-path: desktop/go.sum }
+      - run: go vet . && go test -count=1 .
+        shell: bash
+        working-directory: desktop
+      - run: |
+          choco install nsis -y --no-progress
+          echo "C:\Program Files (x86)\NSIS" >> $GITHUB_PATH
+        shell: bash
+      - run: scripts/build-windows.sh
+        shell: bash
+      - name: Install, open a .resident, quit, uninstall
+        run: scripts/smoke-windows.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: windows-screenshot, path: dist/windows-screenshot.png, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: dist/*-windows-setup.exe, if-no-files-found: error }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { pattern: "{macos,windows,residents}", merge-multiple: true, path: out }
+      - run: |
+          cd out
+          # GitHub only keeps ASCII in the name of a file; the label is what people see.
+          mv 小研.resident Scout-zh.resident
+          mv 小秘.resident Penny-zh.resident
+          sha256sum * > SHA256SUMS
+          files=()
+          for f in *; do
+            case $f in
+              Scout-zh.resident) files+=("$f#小研.resident") ;;
+              Penny-zh.resident) files+=("$f#小秘.resident") ;;
+              *) files+=("$f") ;;
+            esac
+          done
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft --verify-tag --title "LivingRoom $GITHUB_REF_NAME" --notes ""
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

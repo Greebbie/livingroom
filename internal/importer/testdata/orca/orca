@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stands in for the orca command. Anything but the two list commands is an error.
+here=$(dirname "$0")
+echo "$*" >> "${ORCA_LOG:-/dev/null}"
+case "$*" in
+"bot list --json") cat "$here/bot.json" ;;
+"automations list --json") cat "$here/automations.json" ;;
+*) exit 9 ;;
+esac

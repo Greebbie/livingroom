@@ -1,0 +1,20 @@
+[
+  {
+    "id": "morning_brief",
+    "name": "每日简报",
+    "prompt": "写今天的行业简报。先读 skills/brief/SKILL.md，照里面的步骤一步一步做，写成一页，然后交付。",
+    "cron": "0 8 * * *",
+    "timezone": "",
+    "enabled": false,
+    "missed": "catch_up"
+  },
+  {
+    "id": "weekly_review",
+    "name": "每周回顾",
+    "prompt": "写这一周的回顾。先读 skills/weekly/SKILL.md，照里面的步骤做，然后交付。",
+    "cron": "0 17 * * 5",
+    "timezone": "",
+    "enabled": false,
+    "missed": "skip"
+  }
+]

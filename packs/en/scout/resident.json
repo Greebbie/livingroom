@@ -1,0 +1,42 @@
+{
+  "id": "scout",
+  "name": "Scout",
+  "role": "Researcher",
+  "suggested_permission": "auto",
+  "suggested_permission_reason": "Scout opens many web pages",
+  "appearance": {
+    "species": "bear",
+    "coat": "cream",
+    "pattern": "plain",
+    "accessory": "scarf",
+    "hat": "beret",
+    "held": "",
+    "seed": 125
+  },
+  "blanks": [
+    {
+      "key": "industry",
+      "label": "Industry to follow",
+      "hint": "Be specific, such as “harmonic drives”",
+      "options": [],
+      "default": "industrial robots",
+      "required": true
+    },
+    {
+      "key": "business",
+      "label": "Your business",
+      "hint": "One sentence, such as “We make harmonic drives for robot makers”",
+      "options": [],
+      "default": "",
+      "required": false
+    },
+    {
+      "key": "watch",
+      "label": "Companies or topics to watch",
+      "hint": "Separated by commas; optional",
+      "options": [],
+      "default": "",
+      "required": false
+    }
+  ]
+}

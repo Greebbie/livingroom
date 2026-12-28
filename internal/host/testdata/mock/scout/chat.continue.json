@@ -1,0 +1,17 @@
+{
+  "beats": [
+    {
+      "step": "正在写入 memory/focus.md",
+      "wait_ms": 600,
+      "write": "memory/focus.md",
+      "content": "用户关心交期。\n"
+    },
+    {
+      "outbox": {
+        "type": "note",
+        "text": "已记录。从明天的简报开始，我会按你要求的角度撰写交期内容。"
+      }
+    }
+  ],
+  "say": ""
+}

@@ -1,0 +1,16 @@
+{
+  "beats": [
+    {
+      "wait_ms": 600,
+      "write": "memory/周会.md",
+      "content": "（用户发来的会议记录）\n"
+    },
+    {
+      "outbox": {
+        "type": "note",
+        "text": "已收到并记录。我会在下班前整理成纪要交付。"
+      }
+    }
+  ],
+  "say": ""
+}

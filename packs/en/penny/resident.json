@@ -1,0 +1,43 @@
+{
+  "id": "penny",
+  "name": "Penny",
+  "role": "Secretary",
+  "appearance": {
+    "species": "owl",
+    "coat": "brown",
+    "pattern": "plain",
+    "accessory": "badge",
+    "hat": "cap",
+    "held": "",
+    "seed": 101
+  },
+  "services": [
+    {
+      "name": "tickets",
+      "title": "Ticket system",
+      "base_url": "",
+      "needs_key": false
+    }
+  ],
+  "blanks": [
+    {
+      "key": "people",
+      "label": "Regular attendees",
+      "hint": "Names and roles; optional",
+      "options": [],
+      "default": "",
+      "required": false
+    },
+    {
+      "key": "style",
+      "label": "Level of detail",
+      "hint": "",
+      "options": [
+        "Decisions and to-dos only",
+        "Include the discussion"
+      ],
+      "default": "Decisions and to-dos only",
+      "required": true
+    }
+  ]
+}

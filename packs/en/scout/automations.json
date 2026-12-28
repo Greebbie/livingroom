@@ -1,0 +1,20 @@
+[
+  {
+    "id": "morning_brief",
+    "name": "Daily brief",
+    "prompt": "Write today's industry brief. First read skills/brief/SKILL.md, follow its steps one by one, write one page, then deliver it.",
+    "cron": "0 8 * * *",
+    "timezone": "",
+    "enabled": false,
+    "missed": "catch_up"
+  },
+  {
+    "id": "weekly_review",
+    "name": "Weekly review",
+    "prompt": "Write the review of this week. First read skills/weekly/SKILL.md, follow its steps, then deliver it.",
+    "cron": "0 17 * * 5",
+    "timezone": "",
+    "enabled": false,
+    "missed": "skip"
+  }
+]

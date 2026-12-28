@@ -1,0 +1,94 @@
+{
+ "id": "1",
+ "ok": true,
+ "result": {
+  "automations": [
+   {
+    "id": "a1",
+    "name": "早潮提醒",
+    "prompt": "写一条早潮提醒。",
+    "bot": {
+     "botId": "bot-tide",
+     "runsIn": "x",
+     "resultsTo": "chat"
+    },
+    "timezone": "Asia/Taipei",
+    "rrule": "30 6 * * *",
+    "enabled": true,
+    "missedRunPolicy": "run_once_within_grace"
+   },
+   {
+    "id": "a2",
+    "name": "巡看",
+    "prompt": "写一条巡看。",
+    "bot": {
+     "botId": "bot-tide",
+     "runsIn": "x",
+     "resultsTo": "chat"
+    },
+    "timezone": "Asia/Taipei",
+    "rrule": "5 7-23/2 * * *",
+    "enabled": true,
+    "missedRunPolicy": "skip"
+   },
+   {
+    "id": "a3",
+    "name": "只跑一次",
+    "prompt": "写一条只跑一次。",
+    "bot": {
+     "botId": "bot-tide",
+     "runsIn": "x",
+     "resultsTo": "chat"
+    },
+    "timezone": "Asia/Taipei",
+    "rrule": null,
+    "enabled": true,
+    "missedRunPolicy": "run_once_within_grace",
+    "once": {
+     "at": 1
+    }
+   },
+   {
+    "id": "a4",
+    "name": "别人的",
+    "prompt": "写一条别人的。",
+    "bot": {
+     "botId": "bot-gull",
+     "runsIn": "x",
+     "resultsTo": "chat"
+    },
+    "timezone": "Asia/Taipei",
+    "rrule": "0 9 * * *",
+    "enabled": true,
+    "missedRunPolicy": "run_once_within_grace"
+   },
+   {
+    "id": "a5",
+    "name": "坏的",
+    "prompt": "写一条坏的。",
+    "bot": {
+     "botId": "bot-tide",
+     "runsIn": "x",
+     "resultsTo": "chat"
+    },
+    "timezone": "Asia/Taipei",
+    "rrule": "FREQ=SECONDLY",
+    "enabled": true,
+    "missedRunPolicy": "run_once_within_grace"
+   },
+   {
+    "id": "a6",
+    "name": "没有归属",
+    "prompt": "写一条没有归属。",
+    "bot": null,
+    "timezone": "Asia/Taipei",
+    "rrule": "0 9 * * *",
+    "enabled": true,
+    "missedRunPolicy": "run_once_within_grace"
+   }
+  ],
+  "items": [],
+  "orphanCount": 0
+ },
+ "_meta": {}
+}

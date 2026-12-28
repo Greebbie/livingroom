@@ -1,0 +1,22 @@
+[
+  {
+    "id": "day_end",
+    "name": "整理会议记录",
+    "prompt": "有一份新的会议记录。先读 skills/minutes/SKILL.md，照里面的步骤一步一步做：写纪要并交付，为需要跟进的事项提议工单，不明确之处询问用户。",
+    "on": {
+      "folder": "会议记录",
+      "match": ""
+    },
+    "enabled": false,
+    "missed": "skip"
+  },
+  {
+    "id": "follow_up",
+    "name": "每周跟进",
+    "prompt": "向用户报告已到期和即将到期的待办。先读 skills/follow-up/SKILL.md，照里面的步骤做。",
+    "cron": "0 16 * * 5",
+    "timezone": "",
+    "enabled": false,
+    "missed": "catch_up"
+  }
+]

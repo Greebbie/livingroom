@@ -1,0 +1,95 @@
+{
+  "name": "create_ticket",
+  "title": "创建工单",
+  "service": "tickets",
+  "confirm_label": "确认创建",
+  "decline_label": "暂不创建",
+  "done": "工单已创建，编号 {{result.id}}",
+  "fields": {
+    "customer": {
+      "label": "客户",
+      "required": true,
+      "hint": "客户名称"
+    },
+    "device": {
+      "label": "设备",
+      "required": false,
+      "hint": "没有时写“未说明”"
+    },
+    "task": {
+      "label": "任务内容",
+      "required": true
+    },
+    "owner": {
+      "label": "负责人",
+      "required": true,
+      "hint": "仅填写会议明确指定的一位负责人"
+    },
+    "due": {
+      "label": "截止日期",
+      "required": true,
+      "hint": "格式：2026-12-30"
+    },
+    "minutes_file": {
+      "label": "来源纪要",
+      "required": true,
+      "type": "delivery_file",
+      "hint": "已交付纪要的文件名"
+    }
+  },
+  "preview": [
+    "customer",
+    "device",
+    "task",
+    "owner",
+    "due",
+    "minutes_file"
+  ],
+  "submit": {
+    "http": {
+      "method": "POST",
+      "url": "{{conn.base}}/tickets",
+      "headers": {
+        "Authorization": "Bearer {{conn.key}}"
+      },
+      "body": {
+        "op": "{{op_id}}",
+        "customer": "{{customer}}",
+        "device": "{{device}}",
+        "task": "{{task}}",
+        "owner": "{{owner}}",
+        "due": "{{due}}",
+        "source": "{{minutes_file}}"
+      }
+    }
+  },
+  "verify": {
+    "http": {
+      "method": "GET",
+      "url": "{{conn.base}}/tickets?op={{op_id}}",
+      "headers": {
+        "Authorization": "Bearer {{conn.key}}"
+      }
+    },
+    "result": {
+      "items": "tickets",
+      "id": "id",
+      "url": "url",
+      "match": {
+        "op": "{{op_id}}"
+      }
+    }
+  },
+  "followups": [
+    {
+      "name": "link_minutes",
+      "title": "将工单链接添加到纪要",
+      "failed_text": "纪要未更新",
+      "file_append": {
+        "root": "{{delivery_dir}}",
+        "path": "{{minutes_file}}",
+        "text": "跟进工单：[{{result.id}}]({{result.url}})（{{task}}，{{owner}}，{{due}}）"
+      }
+    }
+  ]
+}

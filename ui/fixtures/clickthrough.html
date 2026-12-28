@@ -1,0 +1,269 @@
+<!doctype html><meta charset="utf-8"><title>click-through</title>
+<style>body{margin:0;font:12px monospace}pre{height:100px;margin:0;overflow:auto}iframe{width:576px;height:760px;border:0}</style><pre id="out"></pre>
+<script type="module">
+// Drives the real UI in an iframe against the fixture backend. Prints ok / FAIL lines.
+const out = document.getElementById('out'), log = t => { out.textContent += t + '\n'; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, ms = 5000) => { for (const t = Date.now(); !fn() && Date.now() - t < ms;) await wait(50); }; // a cold browser is slow
+async function open(name) {
+  const f = document.createElement('iframe'); f.src = '../index.html?fixture=' + name; document.body.append(f);
+  await new Promise(r => { f.onload = r; });
+  const w = f.contentWindow, d = f.contentDocument, errs = [];
+  w.addEventListener('error', e => errs.push(e.message)); w.addEventListener('unhandledrejection', e => errs.push(String(e.reason)));
+  for (let i = 0; i < 50 && !d.querySelector('#room [data-key]'); i++) await wait(100); // the first load is slow
+  await until(() => d.querySelector('#sheet').children.length, 1500); await wait(600);
+  const $ = s => d.querySelector(s), text = () => $('#sheet').textContent;
+  const btn = t => [...d.querySelectorAll('#sheet button, #sheet summary')].find(b => b.textContent.trim().startsWith(t));
+  const click = async (t, ms = 200) => { const b = typeof t === 'string' ? btn(t) || $(t) : t; if (!b) throw new Error('no button ' + t + ' in: ' + text().slice(0, 200)); b.click(); await wait(ms); };
+  return { w, d, $, text, btn, click, errs, spot: k => $(`#room [data-key="${k}"]`), who: k => $(`#room [data-who="${k}"]`), done: () => { if (errs.length) log('FAIL errors ' + name + ': ' + errs.join(' / ')); f.remove(); } };
+}
+const check = (ok, what) => log((ok ? 'ok   ' : 'FAIL ') + what);
+// Whatever can be read or heard, in English, on the main screens and with every list open.
+const HAN = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
+const chinese = d => [...d.querySelectorAll('*')].flatMap(e => [...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data), ...[...e.attributes].map(a => a.value), e.value]).filter(x => typeof x === 'string' && HAN.test(x) && x !== '中文');
+const tests = {
+  async 'in English, nothing Chinese is left'() {
+    for (const name of ['empty', 'many', 'night', 'inbox', 'doc', 'card-context', 'permission', 'budget', 'op-before', 'op-progress', 'op-done', 'op-partial', 'op-human', 'set-soul', 'set-model', 'set-permission', 'set-budget', 'set-notify', 'set-skills', 'set-memory', 'set-automations', 'set-tools', 'set-look', 'set-leave', 'set-actions', 'set-gemini', 'set-nogemini', 'plan-out', 'movein-signin&shell=1', 'broken', 'bare', 'movein-sample', 'movein-new', 'movein-resident', 'movein-orca', 'movein-folder', 'preview-orca', 'movein', 'movein-keyed', 'movein-nameless', 'movein-much', 'movein-able', 'movein-signin', 'app']) {
+      const p = await open(name + '&lang=en'), found = chinese(p.d), wide = [...p.d.querySelectorAll('#sheet *')].filter(e => e.getBoundingClientRect().right > 577 && !e.closest('.seg'));
+      check(!found.length, 'en ' + name + (found.length ? ': ' + [...new Set(found)].join(' | ').slice(0, 300) : '')); if (wide.length) check(false, 'en too wide: ' + name + ' ' + wide[0].outerHTML.slice(0, 120)); p.done();
+    }
+  },
+  async 'another language, without a reload'() {
+    const p = await open('app'); check(p.text().startsWith('设置'), 'the settings of the app'); const e = p.$('[data-keep=lang]'); e.value = 'en'; e.dispatchEvent(new p.w.Event('change', { bubbles: true })); await wait(400);
+    check(p.text().startsWith('Settings') && p.d.documentElement.lang === 'en' && p.$('#room .tab').getAttribute('aria-label').startsWith('Residents'), 'all of it at once'); check(!chinese(p.d).length, 'nothing left behind ' + chinese(p.d)); p.done();
+  },
+  async 'proposal: confirm twice, run to the ticket number'() {
+    const p = await open('op-before'); await until(() => p.btn('确认创建')); const b = p.btn('确认创建'); check(!p.$('.line5'), 'no progress line before confirming'); b.click(); b.click(); await wait(300);
+    check(!!p.$('.line5'), 'progress line once confirmed'); check(!p.btn('确认创建'), 'confirm button gone after pressing'); check(!p.text().includes('SR-1042'), 'no number before read-back');
+    await wait(3000); check(p.text().includes('工单已创建，编号 SR-1042'), 'number after read-back'); check(!!p.$('.pvbox + .result a'), 'number is a link'); p.done();
+  },
+  async 'mailbox: reading is not resolving'() {
+    const p = await open('inbox'), ring = () => p.spot('mi').getAttribute('aria-label').includes('等待确认'); await until(ring);
+    check(p.text().includes('待处理1'), 'ask still waiting after being read');
+    check(ring(), 'resident shows the hollow ring state');
+    check(p.text().includes('新内容'), 'read items keep their place while open');
+    const clip = p.$('.clip'); clip.click(); await wait(100); check(!clip.isConnected, 'a clipped card opens in place');
+    await p.click('12 月 26 日简报', 400); check(p.text().includes('谐波减速器'), 'brief opens');
+    await p.click('返回'); check(p.text().startsWith('信箱'), 'back to the mailbox');
+    await p.click('查看今日简报', 400); check(p.text().includes('谐波减速器'), 'an open button opens the brief'); await p.click('返回');
+    await p.click('选择负责人并预览工单', 1200); check(!!p.btn('确认创建'), 'answer leads to the proposal'); p.done();
+  },
+  async 'chat with context, draft survives refresh'() {
+    const p = await open('card-context'); const i = p.$('[data-keep=say]'); i.focus(); i.value = '只看减速器'; i.dispatchEvent(new p.w.Event('input', { bubbles: true }));
+    await p.click('设置'); await p.click('对话'); check(p.$('[data-keep=say]').value === '只看减速器', 'draft survives tab changes');
+    p.$('.say form').requestSubmit(); await wait(400);
+    check([...p.d.querySelectorAll('.mine')].at(-1).textContent === '只看减速器', 'sent text appears'); check(!p.$('.chip') && !p.$('[data-keep=say]').value, 'chip and box cleared'); p.done();
+  },
+  async 'move in: new, on one screen'() {
+    const p = await open('empty'); const type = (k, v) => { const e = p.$(`[data-keep="${k}"]`); e.value = v; e.dispatchEvent(new p.w.Event('input', { bubbles: true })); };
+    p.spot('door').click(); await wait(300); check(!!p.btn('Orca') && !!p.btn('OpenClaw') && !!p.btn('文件夹'), 'every source'); check(p.text().includes('会议秘书'), 'those that come along are there first'); await p.click('新建');
+    type('nn', '小记'); type('np', '记账。'); await p.click('继续', 300); check(p.text().includes('可直接使用') && p.$('[data-keep=fn]').value === '小记', 'table and name');
+    await p.click('入住', 500); check(p.$('[role=tab][aria-selected=true]').textContent === '设置' && !!p.spot('yan'), 'lands on the settings of the new resident');
+    await p.click('试运行', 400); check(p.text().includes('正在查看第 1 个来源'), 'trial running'); await wait(2800); check(p.text().includes('12 月 26 日简报'), 'trial piece in the conversation'); p.done();
+  },
+  async 'move in: while the CLIs are still being asked'() {
+    for (const [name, orca] of [['scanning', true], ['scanning-bare', false]]) {
+      const p = await open(name + '&shell=1'), tabs = () => [...p.d.querySelectorAll('.seg button')].map(b => b.textContent + Math.round(b.getBoundingClientRect().left)).join();
+      p.spot('door').click(); await wait(300); const was = tabs(); check(p.text().includes('正在扫描…') && p.btn('Orca').disabled, 'it says that it is looking');
+      p.w.dispatchEvent(new p.w.Event('fixture-scanned')); await wait(300); check(!p.text().includes('正在扫描…') && p.text().includes('会议秘书'), 'the samples come by themselves'); check(tabs() === was && p.btn('Orca').disabled !== orca, 'and no tab moves');
+      await p.click('.resident'); await p.click('.seg [data-act=resident]'); check(p.$('.path button').getAttribute('aria-label') === '选择文件', 'the button beside a path has a name of its own'); p.done();
+    }
+  },
+  async 'the button that puts the room away'() {
+    const p = await open('shelf&shell=1'), a = p.$('#hide').getBoundingClientRect(), e = p.d.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
+    check(e?.id === 'hide', 'nothing lies over it: ' + e?.outerHTML.slice(0, 80)); e.click(); check(p.w.asked.some(m => m.op === 'hide'), 'and it works'); p.done();
+  },
+  async 'the same file opened twice'() {
+    const p = await open('movein&shell=1'), pack = name => p.w.livingroomShell.pack({ preview: { name } });
+    pack('小秘'); await wait(100); check(p.text().includes('小秘 的入住页面已打开。'), 'said plainly'); pack('小研'); await wait(100); check(p.text().includes('请先完成 小秘 的入住，再添加 小研。'), 'another one has to wait'); p.done();
+  },
+  async 'move in: orca and a file'() {
+    const p = await open('movein-orca'); await wait(200); await p.click('小账', 300);
+    check(['可直接使用', '需重新连接', '不迁移'].every(t => p.text().includes(t)), 'three groups'); await p.click('返回'); await p.click('.resident'); check(!!p.btn('选择文件'), 'file button'); p.done();
+    const f = await open('preview-resident'); await f.click('入住'); check(!!f.$('.rows'), 'a blank that is needed stops it'); f.done();
+  },
+  async 'move in: a file somebody sent'() {
+    const p = await open('movein'), shown = e => { const a = e.getBoundingClientRect(), b = p.$('.body').getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom; };
+    p.d.defaultView.frameElement.style.height = '604px'; await wait(100); // as high as the window is
+    check(p.$('h1').textContent === '小秘 即将入住' && !p.$('.seg') && !p.btn('返回'), 'says who, and asks nothing about where from');
+    check(p.$('.runs p').textContent === '由 Claude Code 运行 · 已登录' && !p.$('[data-keep=mmex]') && !p.text().includes('已扫描位置'), 'one line for what it runs on');
+    check([...p.d.querySelectorAll('.rows td:nth-child(2)')].filter(e => e.textContent === '日程').length === 1, 'a kind is named once');
+    check(!!p.$('.rows [data-keep=stickets]') && [...p.d.querySelectorAll('.body input, .body select')].every(shown), 'everything to fill in is in sight, the address in its row');
+    const en = await open('movein&lang=en'); en.d.defaultView.frameElement.style.height = '604px'; await wait(100); const end = en.$('.body').getBoundingClientRect().bottom; check([...en.d.querySelectorAll('.body input, .body select')].every(e => e.getBoundingClientRect().bottom <= end), 'in English too, where words are longer'); en.done();
+    const n = p.$('[data-keep=fn]'); n.focus(); n.value = '小季'; n.dispatchEvent(new p.w.Event('input', { bubbles: true })); await wait(50); check(p.$('h1').textContent === '小季 即将入住' && p.d.activeElement.dataset.keep === 'fn', 'the title follows the name');
+    await p.click('[data-act=runs]'); check(!!p.$('[data-keep=mmex]') && !!p.btn('重新扫描') && p.text().includes('已扫描位置') && p.btn('入住').getBoundingClientRect().bottom <= 604, 'the rest on request, the button stays');
+    await p.click('完成'); check(!p.$('[data-keep=mmex]'), 'and away again'); await p.click('入住', 500); check(!!p.$('[role=tab]'), 'moved in'); p.done();
+  },
+  async 'move in: what is wrong is said, with what to do'() {
+    const s = await open('movein-signin'); check(s.$('.runs.bad').textContent.includes('Codex 尚未登录。请在终端中运行 codex login') && !!s.$('.runs [data-act=recheck]') && s.$('[data-keep=mmex]').value === 'codex' && s.d.querySelectorAll('[data-act=recheck]').length === 1, 'not signed in'); s.done();
+    const m = await open('movein-nameless'); check(m.$('.runs.bad').textContent.includes('请填写 DeepSeek 使用的模型'), 'a model is needed'); await m.click('填写'); const e = m.d.activeElement; check(e.dataset.keep === 'mmmodel', 'leads to the field');
+    e.value = 'deepseek-flash'; e.dispatchEvent(new m.w.Event('input', { bubbles: true })); await wait(50); check(!!m.$('[data-keep=mmmodel]') && m.$('.runs.bad').textContent.includes('请填写 DeepSeek 的密钥'), 'then the key, in the same form'); m.done();
+    const k = await open('movein-keyed'); check(!k.$('.bad') && k.$('.runs p').textContent.includes('DeepSeek') && !!k.$('.rows [data-keep=ckey]'), 'a key that is missing is asked for in its row'); await k.click('入住'); check(!!k.$('.rows'), 'and needed'); k.done();
+    const l = await open('movein-much'); l.d.defaultView.frameElement.style.height = '604px'; await wait(100); check(l.$('.body').scrollHeight > l.$('.body').clientHeight && l.btn('入住').getBoundingClientRect().bottom <= 604, 'much to fill in scrolls, the button stays'); l.done();
+  },
+  async 'move in: what it can do, before it moves in'() {
+    const p = await open('movein-able'), row = () => [...p.d.querySelectorAll('.mode-row')].find(e => e.querySelector('[data-act=does]'));
+    check(row().textContent.includes('居民可执行的操作 · 制作者身份未经验证') && !p.$('.does') && !p.text().includes('npx'), 'one line, folded, and that nobody vouches for the maker');
+    await p.click('[data-act=does]'); const list = p.$('.does').textContent; check(['npx -y notes-server', 'https://mcp.example.com', '“工单系统”（地址由你填写）', '监视成果位置中的“会议记录”', '每周五 16:00', '仅在信任发送者时入住'].every(t => list.includes(t)), 'commands, addresses, folders and times: ' + list);
+    check(p.$('[data-act=does]').getAttribute('aria-expanded') === 'true' && [...p.d.querySelectorAll('.does td')].every(e => e.getBoundingClientRect().right <= 576), 'inside the window'); await p.click('[data-act=does]'); check(!p.$('.does'), 'and folded again');
+    const modes = () => [...p.d.querySelectorAll('.modes label')]; check(modes().length === 2 && p.$('[data-keep=modeaccept-edits]').checked && modes()[1].textContent.includes('自动运行') && modes()[1].textContent.includes('制作者建议：每天要打开许多网页'), 'the default is chosen, the suggestion stands next to it with its reason');
+    p.$('[data-keep=modeauto]').click(); await wait(100); check(p.$('[data-keep=modeauto]').checked && modes().length === 2, 'one click takes it'); await p.click('[data-act=mode]'); check(modes().length === 4 && modes().every(e => e.querySelector('span').textContent.length > 8), 'all four, each says what it means'); p.done();
+    const e = await open('movein-able&lang=en'); await e.click('[data-act=does]'); await e.click('[data-act=mode]'); check(e.text().includes('What this resident can do · Maker not verified') && e.text().includes('Suggested by the maker: opens many web pages every day') && !chinese(e.d).length, 'in English as well ' + chinese(e.d)); e.done();
+    const n = await open('preview-new'); check(!n.$('[data-act=does]'), 'nothing to say about a new one'); n.done();
+  },
+  async 'signing in: a terminal in the app, a command to copy in a browser'() {
+    const b = await open('movein-signin'); check(b.$('.runs.bad [data-act=copylogin]')?.textContent === '复制命令' && !b.$('[data-act=signin]'), 'a browser copies the command'); b.done();
+    const p = await open('movein-signin&shell=1'); check(p.$('.runs.bad').textContent.startsWith('Codex 尚未登录。登录') && !p.text().includes('终端') && !p.$('.runs code'), 'the app says nothing of a terminal');
+    await p.click('[data-act=signin]'); const ask = p.w.asked.find(m => m.op === 'sign-in'); check(ask?.name === 'codex' && !JSON.stringify(ask).includes('codex login'), 'it asks by name, not with a command'); p.w.livingroomShell.answer(ask.n, ''); await wait(100); check(p.text().includes('已打开终端'), 'says what happens next');
+    p.w.dispatchEvent(new p.w.CustomEvent('fixture-login')); p.w.dispatchEvent(new p.w.Event('focus')); await wait(400); check(!p.$('[data-act=signin]') && p.$('.runs p').textContent.includes('Codex 运行 · 已登录') && !p.text().includes('已打开终端') && !p.btn('入住').disabled, 'signed in as soon as the window is back'); p.done();
+    const m = await open('set-model&shell=1'); await until(() => m.$('[data-keep=mdex]')); const e = m.$('[data-keep=mdex]'); e.value = 'codex'; e.dispatchEvent(new m.w.Event('change')); await wait(100); check(!!m.$('.ready [data-act=signin]') && !m.$('.ready > .btns code'), 'the same in the model editor'); m.done();
+  },
+  async 'how much of the subscription is used'() {
+    const p = await open('settings'), row = () => p.$('[data-set=allowance]'); check(row().textContent === '订阅额度Claude Code · 5 小时 38% · 一周 12% · 13:00 重置 · 截至 8:06', row().textContent);
+    check([...row().querySelectorAll('progress')].map(e => e.value).join() === '38,12' && !row().querySelector('button') && row().firstChild.lastChild.scrollWidth <= row().firstChild.lastChild.clientWidth, 'two bars on one line, nothing to press'); check(!p.$('.notice'), 'and no word about it while there is enough');
+    p.spot('mi').click(); await wait(300); await p.click('设置'); check(!p.$('[data-set=allowance]'), 'nothing where nothing is known'); p.done();
+    const n = await open('settings&lang=en'), l = n.$('[data-set=allowance]').firstChild.lastChild; check(l.textContent.includes('5 h 38% · Week 12% · Resets 13:00 · As of 8:06') && l.scrollWidth <= l.clientWidth, l.textContent); n.done();
+    const o = await open('plan-out'); check(o.$('.notice').textContent === 'Claude Code 本周额度已用完，周四 9:00 重置。' && o.spot('zhang').getAttribute('aria-label').includes('周四 9:00 重置'), 'a sentence on the page, and on the shelf');
+    check(o.$('[data-set=allowance]').textContent.includes('一周 已用完') && !o.$('[data-set=allowance]').textContent.includes('5 小时') && !o.$('[data-set=allowance] progress'), 'no bar without a number'); o.done();
+  },
+  async 'settings: model, skills, soul'() {
+    const p = await open('settings'); const set = (k, v, ev = 'change') => { const e = p.$(`[data-keep="${k}"]`); e.value = v; e.dispatchEvent(new p.w.Event(ev, { bubbles: true })); };
+    await p.click('Claude Code · haiku'); check(!!p.$('[data-keep=mdex]'), 'the chip opens the model editor');
+    set('mdex', 'codex'); await wait(100); check(p.$('[data-keep=mdmodel]').value === '', 'another executor clears the model'); set('mdmodel', 'gpt-x', 'input'); set('mdef', 'low'); await wait(100);
+    check(p.$('[data-keep=mdmodel]').value === 'gpt-x', 'typing survives a repaint'); await p.click('保存', 300); check(p.$('.chipbtn').textContent === 'Codex · gpt-x · 快速', 'model saved');
+    await p.click('技能'); const sw = p.$('[data-id=weekly] [role=switch]'); sw.click(); await wait(300); check(p.text().includes('1/3') && !p.$('[data-id=weekly] [role=switch]').checked, 'skill switched off');
+    await p.click('角色设定', 300); const t = p.$('textarea'); check(t.value.startsWith('# 小研'), 'soul loaded'); t.value += 'x'; t.dispatchEvent(new p.w.Event('input')); p.w.dispatchEvent(new p.w.Event('fixture-up')); await wait(300);
+    check(p.$('textarea').value.endsWith('x'), 'edit survives a refresh'); await p.click('保存', 300); check(!p.$('textarea'), 'editor closes'); p.done();
+  },
+  async 'settings: schedule, tool, look, export, move out'() {
+    const p = await open('settings'); const type = (k, v) => { const e = p.$(`[data-keep="${k}"]`); e.value = v; e.dispatchEvent(new p.w.Event('input', { bubbles: true })); };
+    await p.click('日程'); await p.click('每周小结'); check(p.$('[data-keep=as_weekkind]').value === 'week' && p.$('[data-keep=as_weektime]').value === '17:00', 'cron read as a preset');
+    await p.click('跳过', 300); check(p.text().includes('今天跳过'), 'only today');
+    await p.click('每日简报'); const k = p.$('[data-keep=as_yankind]'); k.value = 'work'; k.dispatchEvent(new p.w.Event('change')); await wait(100); p.$('.sub').requestSubmit(); await wait(300); check(p.text().includes('0 8 * * 1-5'), 'preset written as cron');
+    await p.click('工具'); p.$('[data-id=notes] [role=switch]').click(); await wait(200); check(!!p.$('[data-keep=tvNOTES_TOKEN]'), 'a tool without its key asks for it');
+    type('tvNOTES_TOKEN', 'k'); await p.click('保存并开启', 300); check(p.$('[data-id=notes] [role=switch]').checked, 'tool on');
+    const was = p.$('.head .face').dataset.look; await p.click('更换形象', 300); check(p.$('.head .face').dataset.look !== was, 'new look shown');
+    await p.click('导出 / 搬离'); check(p.$('a.b1').getAttribute('href').endsWith('/export'), 'memory is left out unless asked for');
+    await p.click('搬离并保留成果', 400); check(!p.spot('yan'), 'gone from the room'); p.done();
+  },
+  async 'a permission request: hollow ring, three answers, one way to stop asking'() {
+    const p = await open('permission'); check(p.text().includes('待处理1') && p.text().includes('curl -s'), 'in the mailbox under waiting, with the exact command');
+    check(p.spot('yan').getAttribute('aria-label').includes('等待确认') && !p.$('#room [data-key*=dot]'), 'a hollow ring, not a dot'); check([...p.d.querySelectorAll('.card .btns button')].map(b => b.textContent).join(' ') === '允许一次 本次运行均允许 拒绝' && p.$('.card .auto').textContent === '不再逐次询问：将这位居民改为自动运行', 'three buttons and a quiet line');
+    await p.click('本次运行均允许', 300); check(!p.btn('允许一次'), 'answered once'); await wait(1000);
+    p.done();
+    const a = await open('permission'), w = a.$('.card').getBoundingClientRect(); check([...a.d.querySelectorAll('.card button')].every(b => b.getBoundingClientRect().right <= w.right) && w.height < 190, 'a small card: ' + w.height);
+    await a.click('.card .auto', 300); check(!a.btn('允许一次'), 'the line answers as well'); a.done();
+  },
+  async 'settings: permission, budget, notices, role'() {
+    const p = await open('settings'); const type = (k, v) => { const e = p.$(`[data-keep="${k}"]`); e.value = v; e.dispatchEvent(new p.w.Event('input', { bubbles: true })); };
+    await p.click('权限'); check(p.d.querySelectorAll('.modes label').length === 4 && p.$('[data-keep=modeaccept-edits]').checked, 'four modes, file edits by default');
+    p.$('[data-keep=modeask]').click(); await wait(100); await p.click('保存', 300); check(p.$('[data-set=permission]').textContent.includes('每次询问') && p.$('[data-set=permission]').textContent.includes('都等待确认'), 'mode saved, with what it means');
+    check(p.$('[data-set=budget]').textContent.includes('约 $3.20 / $20'), 'used / cap'); await p.click('预算'); type('bg', 'x'); await p.click('保存'); check(!!p.$('[data-keep=bg]'), 'a cap has to be a number'); type('bg', '35'); await p.click('保存', 300); check(p.$('[data-set=budget]').textContent.includes('/ $35'), 'cap saved');
+    await p.click('通知'); p.$('[data-id=task_complete] [role=switch]').click(); await wait(300); check(!p.$('[data-set=notify]').textContent.includes('运行完成'), 'one of three switched off');
+    await p.click('形象'); type('rl', '市场分析'); await p.click('保存', 300); check(p.$('[data-set=look]').textContent.includes('市场分析') && p.who('yan').textContent.includes('市场分析'), 'role in the settings and the roster');
+    await p.click('对话'); check(p.text().includes('约 $0.42'), 'cost in the run line, marked as an estimate'); p.done();
+    const b = await open('budget'); check(!!b.btn('提高上限') && !!b.btn('等待下月'), 'two ways out'); b.$('.answer input').value = '40'; b.$('.answer').requestSubmit(); await wait(300); check(!b.btn('提高上限'), 'raised'); b.done();
+  },
+  async 'move in: a long list keeps name and model in sight'() {
+    const p = await open('preview-long'), seen = k => { const a = p.$(k).getBoundingClientRect(), s = p.$('#sheet').getBoundingClientRect(); return a.top >= s.top && a.bottom <= s.bottom; };
+    check(p.$('.body').scrollHeight > p.$('.body').clientHeight, 'the list scrolls'); check(seen('[data-keep=fn]') && seen('.runs'), 'name and model visible'); p.$('.body').scrollTop = 9999; await wait(100); check(seen('[data-keep=fn]') && seen('.runs'), 'also at the end of the list');
+    check(p.text().includes('权限：自动改文件。自动修改居民文件夹和成果位置，其他操作需等待确认'), 'one line says what the mode means'); await p.click('[data-act=runs]'); const e = p.$('[data-keep=mmex]'); e.value = 'codex'; e.dispatchEvent(new p.w.Event('change')); await wait(100); await p.click('[data-act=mode]');
+    for (const x of ['codex', 'grok', 'claude']) { const e = p.$('[data-keep=mmex]'); e.value = x; e.dispatchEvent(new p.w.Event('change')); await wait(100); check(p.d.querySelectorAll('.modes label').length === 4 && p.$('[data-keep=modeaccept-edits]').checked, 'the same four with ' + x); } p.done();
+  },
+  async 'files: in place, by path, changed elsewhere, broken'() {
+    const p = await open('settings'), said = t => p.text().includes(t), edit = v => { const t = p.$('textarea.file'); t.value = v; t.dispatchEvent(new p.w.Event('input')); };
+    const elsewhere = async files => { p.w.dispatchEvent(new p.w.CustomEvent('fixture-edit', { detail: files })); p.w.dispatchEvent(new p.w.Event('focus')); await wait(400); };
+    check(p.d.querySelectorAll('.set-go[data-act]').length === 12, 'twelve rows to open'); await p.click('打开文件夹'); check(said('residents/小研') && !!p.btn('复制路径'), 'the home, by its path in a browser'); await p.click('打开文件夹');
+    await p.click('角色设定', 300); check(p.$('.where').textContent.endsWith('/小研/SOUL.md') && !!p.btn('复制路径'), 'path and copy button at the file');
+    await elsewhere({ 'SOUL.md': '# 外面改的' }); check(p.$('textarea').value === '# 外面改的', 'a change made elsewhere shows when the window is back');
+    edit('# 我在写'); await elsewhere({ 'SOUL.md': '# 又改了' }); check(p.$('textarea').value === '# 我在写', 'but never over what is being typed'); await p.click('保存', 300); check(said('刚刚被修改') && p.$('textarea').value === '# 我在写', 'and saving does not run over it either');
+    await p.click('技能'); await p.click(p.$('[data-id=weekly] .main'), 300); check(p.$('textarea').value.includes('仅收录最近五天'), 'SKILL.md in place'); edit(p.$('textarea').value + '写短一点。'); await p.click('保存', 300); check(!p.$('textarea') && !!p.$('[data-id=weekly]'), 'saved, the list stays');
+    await p.click('记忆', 300); check(p.$('.where').textContent.endsWith('/MEMORY.md'), 'memory has its path too');
+    for (const [row, f] of [['日程', 'automations.json'], ['工具', 'tools.json']]) { await p.click(row); check(p.$('.where').textContent.endsWith('/' + f), f + ' by path'); await p.click('编辑 ' + f, 300); check(p.$('textarea.file').getAttribute('aria-label') === f, f + ' as text'); await p.click('取消'); check(!p.$('textarea.file') && !!p.$('.item'), 'back to the list'); }
+    p.done();
+    const b = await open('broken'); await wait(300); const row = () => b.$('[data-set=automations]').textContent; check(row().includes('格式有误') && row().includes('缺少逗号'), 'a broken file says so on its row'); check(!!b.$('textarea.file') && b.$('.why').textContent.includes('上一个有效版本'), 'and opens as text, with the reason');
+    const t = b.$('textarea.file'), was = t.value; b.$('.editor form').requestSubmit(); await wait(300); check(b.text().includes('未保存'), 'still broken is not saved');
+    b.$('textarea.file').value = was.replace('每日简报"', '每日简报",'); b.$('textarea.file').dispatchEvent(new b.w.Event('input')); b.$('.editor form').requestSubmit(); await wait(400); check(!row().includes('格式有误') && row().includes('2/2'), 'mended'); b.done();
+    const o = await open('set-actions'); await wait(200); await o.click(o.$('[data-id=create_ticket] .main'), 300); check(o.$('.where').textContent.endsWith('/actions/create_ticket.json') && !!o.$('textarea.file'), 'an operation is a file as well'); o.done();
+  },
+  async 'prices of a connection, a permission that stays'() {
+    const p = await open('set-model'), set = (k, v, ev = 'change') => { const e = p.$(`[data-keep="${k}"]`); e.value = v; e.dispatchEvent(new p.w.Event(ev, { bubbles: true })); };
+    set('mdco', 'c_1'); await wait(100); await p.click('编辑连接'); check(p.$('[data-keep=cpin0]').value === '0.28' && p.$('[data-keep=cpm0]').value === '', 'the price for everything');
+    set('cpm1', 'deepseek-flash', 'input'); set('cpm1', 'deepseek-flash'); await wait(100); check(p.$('[data-keep=cpcached1]').placeholder.includes('0.003'), 'what the built-in list says is shown');
+    set('cpin1', 'x', 'input'); await p.click('保存连接', 300); check(p.text().includes('请填写输入和输出单价'), 'a price is a number'); set('cpin1', '0.2', 'input'); set('cpout1', '0.7', 'input'); set('cpcached1', '0.01', 'input'); await p.click('保存连接', 300);
+    await p.click('编辑连接'); check(p.$('[data-keep=cpm1]').value === 'deepseek-flash' && p.$('[data-keep=cpcached1]').value === '0.01', 'one price per model, kept'); await p.click('取消');
+    await p.click('权限'); p.$('[data-keep=modeaccept-edits]').click(); await wait(100); await p.click('保存', 300); await p.click('模型'); set('mdex', 'codex'); await wait(100); await p.click('保存', 300);
+    check(p.$('[data-set=permission]').textContent.includes('自动改文件'), 'another engine, the same permission'); p.done();
+  },
+  async 'nothing to work with: one press gets opencode'() {
+    const p = await open('bare'); check(p.text().includes('尚未安装可用的运行引擎') && p.text().includes('114 MB'), 'said, with the size, before anything is fetched'); check(p.btn('入住').disabled, 'nobody moves in without');
+    await p.click('安装 opencode', 500); check(!!p.$('progress') && /\d+ \/ 114 MB/.test(p.text()), 'progress'); check(p.text().includes('正在从 github.com 下载'), 'and from where'); await p.click('暂停下载'); check(!p.$('progress') && !!p.btn('继续下载'), 'stopped, to be gone on with');
+    await p.click('继续下载', 700); check(p.text().includes('正在从 npmmirror.com 下载'), 'the second source is named'); await wait(1800); check(p.$('.runs p').textContent === '由 opencode 运行 · 免费模型' && !p.$('[data-keep=mmex]') && !p.btn('入住').disabled, 'chosen as soon as it is there'); check(p.text().includes('会保留你发送的内容'), 'and what free means'); await p.click('[data-act=runs]'); check(p.$('[data-keep=mmmodel]').value === 'opencode/deepseek-free' && p.text().includes('会保留你发送的内容'), 'the same when open'); p.done();
+    const m = await open('set-model'); await wait(200); check(m.text().includes('已登录') && m.$('[data-keep=mdex]').textContent.includes('Codex 0.178.0（未登录）') && m.$('[data-keep=mdex]').textContent.includes('opencode（未安装）'), 'the model editor says what is there');
+    const e = m.$('[data-keep=mdex]'); e.value = 'codex'; e.dispatchEvent(new m.w.Event('change')); await wait(100); check(m.$('.ready code').textContent === 'codex login' && !!m.btn('重新扫描'), 'and how to sign in'); m.done();
+  },
+  async 'opencode from a file the owner has'() {
+    const p = await open('bare'); check(!p.btn('使用已下载的压缩包'), 'not before a download was tried'); await p.click('安装 opencode', 300); await p.click('暂停下载'); check(!!p.btn('使用已下载的压缩包'), 'offered once it stopped');
+    const give = async text => { const e = p.$('[data-keep=ownfile]'), d = new p.w.DataTransfer(); d.items.add(new p.w.File([text], 'opencode-darwin-arm64.zip')); e.files = d.files; e.dispatchEvent(new p.w.Event('change', { bubbles: true })); await wait(400); };
+    await give('wrong'); check(p.d.body.textContent.includes('未安装：') && p.btn('入住').disabled, 'a wrong file is refused, with the reason'); await give('the right archive'); check(!p.btn('入住').disabled, 'the right one is enough'); p.done();
+  },
+  async 'one entry for Antigravity and the Gemini CLI'() {
+    const list = p => [...p.$('[data-keep=mdex]').options].map(o => o.textContent).join('|');
+    const p = await open('set-model'); await until(() => p.$('[data-keep=mdex]')); check(list(p).includes('Antigravity（原 Gemini CLI） 1.6.4') && !list(p).includes('旧版'), 'one entry: ' + list(p)); p.done();
+    const b = await open('bare'); check(b.$('.looked').textContent.includes('Antigravity（原 Gemini CLI）') && !b.$('.looked').textContent.includes('旧版'), 'one place looked at'); b.done();
+    const o = await open('set-gemini'); await until(() => o.$('[data-keep=mdex]')); check(list(o).includes('Gemini CLI（旧版） 0.70.1') && !o.$('[data-act=successor]'), 'the old one where it is'); o.done();
+    const g = await open('set-nogemini'); await until(() => g.$('[data-act=successor]')); const row = () => g.$('[data-set=model]').textContent; check(row().includes('Google 已用 Antigravity 取代它') && !list(g).includes('未安装）|gemini'), 'said on its row when it is gone');
+    await g.click('[data-act=successor]', 500); check(row().includes('Antigravity') && !row().includes('找不到'), 'switched when asked to'); g.done();
+  },
+  async 'a new file as the trigger'() {
+    const p = await open('settings'), set = (k, v, ev = 'change') => { const e = p.$(`[data-keep="${k}"]`); e.value = v; e.dispatchEvent(new p.w.Event(ev, { bubbles: true })); };
+    await p.click('日程'); await p.click('每日简报'); set('as_yankind', 'folder'); await wait(100); check(!p.$('[data-keep=as_yanz]') && !!p.$('[data-keep=as_yanf]'), 'a folder instead of a time'); set('as_yanf', '/Users/me/会议记录', 'input'); p.$('.sub').requestSubmit(); await wait(300);
+    check(p.$('[data-id=s_yan]').textContent.includes('“会议记录”有新文件时') && p.$('[data-id=s_yan]').textContent.includes('等待中') && p.$('[data-id=s_week]').textContent.includes('每周六'), 'both kinds in one list');
+    await p.click('每日简报'); check(p.$('[data-keep=as_yankind]').value === 'folder' && p.$('[data-keep=as_yanf]').value.endsWith('会议记录'), 'and read back'); set('as_yankind', 'day'); await wait(100); p.$('.sub').requestSubmit(); await wait(300); check(p.$('[data-id=s_yan]').textContent.includes('0 8 * * *'), 'back to a time'); p.done();
+  },
+  async 'five with long titles, one alone'() {
+    const p = await open('crew'); p.$('.tab').click(); await wait(100); check(!p.$('.roster').matches('.over') && p.$('.roster').getBoundingClientRect().right < 494, 'five fit without arrows, beside the window'); check(p.spot('mi').getAttribute('aria-label').includes('等待“会议记录”中的新文件'), 'what they wait for'); p.done();
+    const o = await open('one'), r = o.spot('yan').getBoundingClientRect(); check(Math.abs((r.left + r.right) / 2 - 337) < 12, 'one alone stands in the middle'); o.done();
+  },
+  async 'rest and wake'() {
+    const p = await open('card'); await p.click('休息'); await p.click('明早 8:00', 300); check(p.text().includes('休息至明早 8:00'), 'resting');
+    await p.click('唤醒', 300); check(!!p.btn('休息'), 'awake'); p.done();
+  },
+  async 'connection lost and back'() {
+    const p = await open('day'); p.spot('yan').click(); await wait(300);
+    p.w.dispatchEvent(new p.w.Event('fixture-down')); await wait(100);
+    check(p.text().includes('与后台的连接已断开') && p.spot('yan').getAttribute('aria-label').endsWith('后台未连接'), 'nobody is said to be working while disconnected');
+    p.w.dispatchEvent(new p.w.Event('fixture-up')); await wait(400);
+    check(p.text().includes('运行中断') && !p.text().includes('已断开'), 'what was missed is on the open card'); p.done();
+  },
+  async 'a note without a title, and *emphasis*'() {
+    const p = await open('card'); check(![...p.d.querySelectorAll('.card h2')].some(e => !e.textContent.trim()), 'no empty heading'); p.done();
+    const { markdown } = await import('../js/dom.js'); const d = markdown('*整句斜体。* 2 * 3 * 4 **粗**');
+    check(d.querySelectorAll('em').length === 1 && d.querySelectorAll('strong').length === 1 && d.textContent.includes('2 * 3 * 4'), 'italics, not multiplication');
+  },
+  async 'room hot spots and Escape'() {
+    const p = await open('day'); p.spot('mi').click(); await wait(300); check(p.text().includes('gpt-5.6-luna'), 'resident opens card');
+    p.d.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100); check(!p.$('#sheet').className, 'Escape closes');
+    p.spot('mail').click(); await wait(300); check(p.text().startsWith('信箱'), 'mailbox opens'); p.done();
+    const five = await open('full'); five.spot('door').click(); await wait(100); check(five.text().includes('最多入住 5 位'), 'full room says so'); five.done();
+  },
+  async 'states, the roster and the shelf'() {
+    const p = await open('many'), $ = p.$, at = e => e.getBoundingClientRect(), view = () => at($('.view')), whole = e => at(e).left >= view().left - 1 && at(e).right <= view().right + 1;
+    check(!$('.roster').matches('.shut') && p.d.querySelectorAll('.en').length === 14, 'opens by itself when they no longer fit');
+    const still = () => ['door', 'mail'].map(k => at(p.spot(k)).left).join() + at($('.layer svg')).left, before = still();
+    check(!whole(p.spot('biao')), 'the last one starts out of sight'); p.who('biao').click(); await wait(500);
+    check(whole(p.spot('biao')) && p.text().includes('小标') && p.who('biao').matches('.on') && $('.shelf > .slip').textContent === '小标', 'an entry opens the page and brings them into view');
+    check(at(p.who('biao')).right <= at($('.win')).right + 1, 'and the roster went along'); check(still() === before, 'window, door and letterbox stay');
+    p.spot('zhao').click(); await wait(400); check(p.text().includes('小招') && p.who('zhao').matches('.on'), 'clicking them on the shelf is the same');
+    const x = () => $('.shelf').style.transform + $('.row').style.transform, was = x();
+    $('.view').dispatchEvent(new p.w.WheelEvent('wheel', { deltaX: -200, bubbles: true, cancelable: true })); await wait(50); check(x() !== was, 'the wheel moves both');
+    check(p.who('bao').querySelector('.mk') && p.who('zhao').querySelector('.mk') && p.who('cai').matches('.dim') && !!p.who('yan').querySelector('.pc'), 'marks as in the room');
+    check([...p.d.querySelectorAll('[fill="#e2513a"], [stroke="#e2513a"]')].every(e => e.closest('.mk') || e.closest('.hall') || e.closest('[data-key*=dot], [data-key*=ring]')), 'vermilion only waits');
+    $('.tab').click(); await wait(50); check($('.roster').matches('.shut.waits') && at($('.roster')).width < 30, 'a tab with a dot when closed'); p.done();
+    const q = await open('day'); check(q.$('.roster').matches('.shut'), 'closed while everybody fits'); q.done();
+  },
+};
+const only = new URLSearchParams(location.search).get('only') || '';
+for (const [name, fn] of Object.entries(tests).filter(([name]) => name.includes(only))) { log('# ' + name); try { await fn(); } catch (e) { log('FAIL ' + e.message); } }
+log('finished'); document.title = 'finished';
+</script>
