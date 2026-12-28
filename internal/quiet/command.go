@@ -27,7 +27,7 @@ func batchLine(script string, args []string) (string, error) {
 		return "", ErrArguments
 	}
 	var b strings.Builder
-	b.WriteString(`cmd.exe /e:ON /v:OFF /d /c ""` + script + `"`)
+	b.WriteString(`cmd.exe /e:ON /v:OFF /d /c ""` + strings.ReplaceAll(script, "%", `%%cd:~,%`) + `"`)
 	for _, a := range args {
 		if strings.ContainsAny(a, "\r\n\x00") {
 			return "", ErrArguments

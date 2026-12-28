@@ -81,3 +81,11 @@ func TestBatchFilesGetTheirArgumentsWhole(t *testing.T) {
 		}
 	}
 }
+
+func TestScriptPathIsLiteral(t *testing.T) {
+	script := `C:\tools\%TEMP%\tool.cmd`
+	line, err := batchLine(script, nil)
+	if err != nil || !slices.Equal(asCmd(t, line), []string{script}) {
+		t.Fatal(line, err)
+	}
+}

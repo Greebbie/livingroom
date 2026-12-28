@@ -46,7 +46,7 @@ func codexPackages(packages map[string]string) (out []string) {
 	for name, root := range packages {
 		v := codexVersion(name)
 		dir := filepath.Join(root, "app", "resources")
-		if v == nil || !filepath.IsAbs(root) || !strings.EqualFold(filepath.Base(filepath.Clean(root)), name) || !isFile(filepath.Join(dir, "codex.exe")) {
+		if v == nil || !filepath.IsAbs(root) || !strings.EqualFold(filepath.Base(filepath.Clean(root)), name) || !console(filepath.Join(dir, "codex.exe")) {
 			continue
 		}
 		all = append(all, found{v, dir})

@@ -42,7 +42,7 @@ $env:LIVINGROOM_HOME = "$env:TEMP\livingroom-test"
 ```
 
 1. In a clone of this repository, run `go test ./internal/quiet ./internal/userpath`. On Windows this passes difficult arguments through the real `cmd.exe`.
-2. Open a `.resident` file and click Change next to the engine. Every CLI on the PC is listed with its version. Hover over Engine to see which file will be run. For Codex from the Store it ends in `app\resources\codex.exe`.
+2. Open a `.resident` file and click Change next to the engine. Every CLI on the PC is listed with its version. Hover over Engine to see which file will be run. For Codex from the Store it ends in `app\resources\codex.exe`; the file counts only if its header says that it is a console program.
 3. Install or update a CLI while LivingRoom is open and click Rescan. The new version appears.
 4. For a CLI that is signed out, click Sign in. A console opens with the login of that same file. Close it.
 5. Quit from the tray. In Task Manager, no `LivingRoom.exe` and no CLI started by it is left.

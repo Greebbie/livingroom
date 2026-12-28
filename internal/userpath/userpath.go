@@ -49,7 +49,7 @@ func join(lists ...[]string) string {
 	var out []string
 	for _, l := range lists {
 		for _, d := range l {
-			if d = strings.Trim(d, `" `); filepath.IsAbs(d) && !slices.Contains(out, filepath.Clean(d)) {
+			if d = strings.Trim(d, `" `); filepath.IsAbs(d) && !strings.ContainsRune(d, filepath.ListSeparator) && !slices.Contains(out, filepath.Clean(d)) {
 				out = append(out, filepath.Clean(d))
 			}
 		}

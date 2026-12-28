@@ -100,3 +100,18 @@ func TestLookingAgainForgetsWhatWasAdded(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestStoreRejectsWindowedProgram(t *testing.T) {
+	const name = "OpenAI.Codex_26.99.1.0_x64__2p2nqsd0c76g0"
+	root := filepath.Join(t.TempDir(), name)
+	program(t, desktopApp, root, "app", "resources", "codex.exe")
+	if dirs := codexPackages(map[string]string{name: root}); len(dirs) != 0 {
+		t.Fatal(dirs)
+	}
+}
+
+func TestPathEntryCannotSplit(t *testing.T) {
+	if path := join([]string{t.TempDir() + string(filepath.ListSeparator) + "relative"}); path != "" {
+		t.Fatal(path)
+	}
+}
