@@ -249,6 +249,10 @@ const tests = {
     check(saved.length === 2 && saved[1] === '已保存至 /Users/me/Documents/小研/简报 2026-12-26.md', 'in the conversation'); p.done();
     const e = await open('result&lang=en'); check(e.$('.card .when').textContent === 'Yesterday 8:06' && e.$('.runline').textContent.startsWith('Yesterday 8:00'), 'a time that stands alone begins with a capital'); e.done();
     const q = await open('inbox'); check(!q.$('.card .saved'), 'but not in the mailbox'); q.done();
+    for (const name of ['result', 'result&lang=en', 'inbox', 'inbox&lang=en']) {
+      const f = await open(name); f.d.defaultView.frameElement.style.height = '604px'; await wait(100); const b = f.$('.body');
+      check(b.scrollHeight <= b.clientHeight, 'fits without scrolling: ' + name + ' ' + b.scrollHeight + '/' + b.clientHeight); f.done();
+    }
   },
   async 'a note without a title, and *emphasis*'() {
     const p = await open('card'); check(![...p.d.querySelectorAll('.card h2')].some(e => !e.textContent.trim()), 'no empty heading'); p.done();
