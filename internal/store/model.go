@@ -330,6 +330,7 @@ type Run struct {
 	ContinuedBy string `json:"-"`
 	Session     string `json:"-"` // the CLI's conversation, for going on after a restart
 	FromRun     string `json:"-"` // the run whose conversation and approvals this one takes over
+	Spoke       bool   `json:"-"` // it sent a note of its own; not stored, known while it runs
 }
 
 // RunCost is what a run used. USD is nil when nobody knows the price of the model.

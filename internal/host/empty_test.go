@@ -55,7 +55,7 @@ func TestRunWithoutAResult(t *testing.T) {
 		t.Fatal(m)
 	}
 
-	// A message it chose to send is shown as it is, without a second one.
+	// A message it chose to send is a result.
 	n := len(w.messages("resident=" + r))
 	weekly := ""
 	for _, a := range w.automations(r) {
@@ -64,7 +64,10 @@ func TestRunWithoutAResult(t *testing.T) {
 		}
 	}
 	w.do("POST", "/api/residents/"+r+"/trial", M{"automation_id": weekly})
-	if run := last(); str(run, "status") != "empty" || str(run, "reason") != "" || len(w.messages("resident="+r)) != n+1 {
+	if run := last(); str(run, "status") != "done" || str(run, "reason") != "" || len(w.messages("resident="+r)) != n+1 {
 		t.Fatal(run, w.messages("resident="+r))
+	}
+	if m := w.messages("resident=" + r)[0]; str(m, "kind") != "note" || str(m, "body") != "本周没有新内容。" || get(m, "needs_you") != false {
+		t.Fatal(m)
 	}
 }

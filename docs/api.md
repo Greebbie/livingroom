@@ -189,7 +189,7 @@ No two residents share `species` and `coat`, and no species comes back before al
 
 - `cost`: `null` if the CLI said nothing. `estimated: true`: tokens times a price list, also with a subscription login; show it with 约. `false`: an amount the vendor really charges. `usd` is `null` when nobody knows the price of the model. `tokens_in` includes `tokens_cached`.
 - `kind`: `trial` `schedule` `chat` `continuation` `rerun`. `name` is the automation's name, `""` for a chat.
-- `status`: `queued` `running` `waiting` (ended, with something unanswered) `done` `empty` `failed` `interrupted`. `empty`: a `schedule`, a `trial` or the `rerun` of one ended without a delivery, a question or a proposal.
+- `status`: `queued` `running` `waiting` (ended, with something unanswered) `done` `empty` `failed` `interrupted`. `empty`: a `schedule`, a `trial` or the `rerun` of one ended without a delivery, a question, a proposal or a note of the resident's own. Notes LivingRoom writes, such as the one about an item that could not be delivered, do not count.
 - `reason`: why it failed. On a run that delivered nothing: what the CLI said when its last command could not be started.
 
 ### Connection

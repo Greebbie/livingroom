@@ -25,7 +25,7 @@ Why LivingRoom is built the way it is, by topic. [DESIGN.md](DESIGN.md) describe
 - **Reading `outbox/` forgives what does not change the meaning**: code fences, trailing commas, line breaks inside strings, common aliases. What still cannot be read goes back to the resident once, with the reason.
 - **`AGENTS.md` has a complete example for each type of message.** Small models copy an example more reliably than they follow a description.
 
-- **A run that delivers nothing is not "done".** A CLI ends its turn normally when a model gives up. For the schedule, a new file or a test run, the record says "Finished without a result" and the user is asked to look. A chat may end in words.
+- **A run that delivers nothing is not "done".** A CLI ends its turn normally when a model gives up. For the schedule, a new file or a test run, the record says "Finished without a result" and the user is asked to look. A message the resident sends itself, such as "no new invoices this week", is a result; what LivingRoom writes about the run is not. A chat may end in words.
 
 ## External actions
 

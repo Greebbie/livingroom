@@ -430,7 +430,9 @@ func (h *Host) ingest(ws *os.Root, r *store.Resident, run *store.Run, f outbox.F
 	m := &store.Message{ID: store.NewID("m"), ResidentID: r.ID, RunID: run.ID, Kind: it.Type, Title: it.Title, Body: it.Text, SourceKey: f.Key}
 	switch it.Type {
 	case "note":
-		return h.addMessage(m)
+		err := h.addMessage(m)
+		run.Spoke = run.Spoke || err == nil // the host writes notes too, and those are no result
+		return err
 	case "ask":
 		m.Title, m.NeedsYou = it.Question, true
 		for i, o := range it.Options {
@@ -712,7 +714,7 @@ func (h *Host) finish(run *store.Run, res executor.Result, runErr error) error {
 		now := h.clk.Now()
 		status, reason := store.RunDone, ""
 		if !slices.ContainsFunc(ms, func(m *store.Message) bool { return m.Kind != "note" }) {
-			reason, empty = trouble, runErr == nil && owesResult(run)
+			reason, empty = trouble, runErr == nil && !run.Spoke && owesResult(run)
 		}
 		if empty {
 			status, line = store.RunEmpty, lang.Sprintf("%s：已结束，未交付成果", title(run))
