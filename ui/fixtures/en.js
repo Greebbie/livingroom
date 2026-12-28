@@ -211,6 +211,13 @@ const EN = {
   "这个文件刚刚被修改，请重新打开。": "This file was just changed. Reopen it first.",
   "未登录，可使用其免费模型，或填写自己的密钥": "Not signed in. Use its free model or enter your own key",
   "年底盘点": "Year-end stocktaking",
+  "12 月 26 日 工业机器人简报": "Industrial robots, December 26",
+  "12 月 25 日 工业机器人简报": "Industrial robots, December 25",
+  "查看全文": "Read in full",
+  "/Users/me/Documents/小研/简报 2026-12-26.md": "/Users/me/Documents/Scout/Brief 2026-12-26.md",
+  "/Users/me/Documents/小研/简报 2026-12-25.md": "/Users/me/Documents/Scout/Brief 2026-12-25.md",
+  "今日重点：谐波减速器报价下调约 10%，给月亮齿轮厂的报价可重新核算。另外两件：一家同行公布了装配节拍数据；协作机器人新标准开始征求意见。": "Top item today: harmonic drive prices are down about 10%, so the quote for Moonbeam Gears can be recalculated. The other two: a competitor published its assembly cycle times; a draft standard for collaborative robots is open for comment.",
+  "今日重点：伺服电机交期延长至八周，月亮齿轮厂的备件需提前下单。另外两件：行业协会发布年度出货量；一家同行在苏州设立服务中心。": "Top item today: servo motor lead times are now eight weeks, so spare parts for Moonbeam Gears should be ordered early. The other two: the trade association released annual shipment figures; a competitor opened a service center in Suzhou.",
 };
 const parts = Object.entries(EN).filter(([k]) => k.length < 60).sort((a, b) => b[0].length - a[0].length);
 const say = s => EN[s] ?? (/[\u4e00-\u9fff、]/.test(s) ? parts.reduce((t, [zh, en]) => t.replaceAll(zh, en), s) : s);

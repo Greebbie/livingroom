@@ -41,9 +41,9 @@ LivingRoom 不负责制作 Agent，只负责让你做好的那个在对方桌面
 
 ## 对方会看到什么
 
-<p align="center"><img src="docs/images/movein.zh.png" width="720" alt="小秘入住前的页面：包含的内容、需重新连接的项目和“入住”按钮"></p>
+<p align="center"><img src="docs/images/result.zh.png" width="720" alt="早上小研的对话页：简报摘要、文件的保存位置，以及写明用时和费用的运行记录"></p>
 
-对方查看包含的内容和它能做什么，填好空项，然后入住。
+每天早上成果已经在那里：文件放在对方选定的文件夹里，另有一行写明做了什么、花了多少。
 
 <p align="center"><img src="docs/images/settings.zh.png" width="720" alt="设置列表：角色设定、模型、权限、预算、订阅额度、技能、记忆、日程"></p>
 

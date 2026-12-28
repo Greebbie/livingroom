@@ -236,6 +236,11 @@ const tests = {
     p.w.dispatchEvent(new p.w.Event('fixture-up')); await wait(400);
     check(p.text().includes('运行中断') && !p.text().includes('已断开'), 'what was missed is on the open card'); p.done();
   },
+  async 'a result says where its file is'() {
+    const p = await open('result'), saved = [...p.d.querySelectorAll('.card .saved')].map(e => e.textContent);
+    check(saved.length === 2 && saved[1] === '已保存至 /Users/me/Documents/小研/简报 2026-12-26.md', 'in the conversation'); p.done();
+    const q = await open('inbox'); check(!q.$('.card .saved'), 'but not in the mailbox'); q.done();
+  },
   async 'a note without a title, and *emphasis*'() {
     const p = await open('card'); check(![...p.d.querySelectorAll('.card h2')].some(e => !e.textContent.trim()), 'no empty heading'); p.done();
     const { markdown } = await import('../js/dom.js'); const d = markdown('*整句斜体。* 2 * 3 * 4 **粗**');

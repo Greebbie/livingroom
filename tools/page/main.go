@@ -118,7 +118,7 @@ func (p *page) shots(dir string) error {
 		return err
 	}
 	for _, lang := range []string{"en", "zh"} {
-		for _, name := range []string{"mark", "settings", "movein", "social"} {
+		for _, name := range []string{"mark", "result", "settings", "social"} {
 			if (name == "mark" || name == "social") && lang != "en" {
 				continue // the one has no words, the other is for GitHub's link previews
 			}

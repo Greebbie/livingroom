@@ -62,6 +62,7 @@ export function messageCard(m, ctx, { who = true } = {}) {
       who && h('button.who', { onclick: () => ctx.talk(m), title: t`与 ${m.resident_name} 讨论此事` }, m.resident_name),
       h('h2', null, m.delivery ? h('button', { onclick: () => ctx.open(m) }, m.title) : title), when),
     body.trim() && h('div.say-it', null, h('p' + (m.kind === 'permission' ? '.code' : '') + (clip ? '.clip' : ''), clip ? { onclick: () => ctx.more(m.id) } : null, body), !title && when),
+    !who && m.delivery?.saved_to && h('p.small.saved', null, t`已保存至 ${m.delivery.saved_to}`),
     op && operation(op),
     (buttons.length > 0 || inputs.length > 0) && h('div.btns', null, buttons.map(a =>
       h(CLASS[a.style] || 'button.b2', { 'data-act': a.key, disabled: ctx.busy.has(m.id), onclick: () => ctx.act(m, a) }, a.label)),

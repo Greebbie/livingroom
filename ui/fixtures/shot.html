@@ -41,7 +41,7 @@ const run = async ms => { for (let t = 0; t < ms; t += 40) { await advance(40); 
 
 const SHOTS = {
   async settings() { const p = await load('settings', SHEET); style(p, '#room { display: none } #sheet.open { height: 436px; border-top: 0 }'); await run(400); p.w.style.height = p.$('.body').offsetTop + p.$('.body').lastElementChild.offsetTop - p.$('.body').offsetTop + 28 + 'px'; },
-  async movein() { await load('movein', ROOM + SHEET); await run(1200); },
+  async result() { await load('result', ROOM + SHEET); await run(800); }, // a second on screen, and it counts as read
   // GitHub's social preview: 1280 x 640 once taken at twice the size.
   async social() {
     const owl = draw(resident(LOOKS.mi), 'front');

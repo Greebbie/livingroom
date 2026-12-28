@@ -221,8 +221,16 @@ const expiring = msg('m_he', 'he', 'note', '两份合同将于下月到期', '�
 const ticket = o => [opMsg(op('proposed'), o), minutes];
 const minuted = { ...run('u_m', 'automation', '整理会议记录', 'done', at(9, 1), at(9, 3)), resident_id: 'mi', cost: { usd: 0.02, estimated: true, tokens_in: 21400, tokens_out: 1900, tokens_cached: 12000 } };
 
+// A normal morning: yesterday's brief, and today's not read yet.
+const robots = (id, day, body, o) => msg('m_r' + id, 'yan', 'delivery', `12 月 ${26 + day} 日 工业机器人简报`, body, {
+  delivery: { ...delivery, id: day ? 'd_0' : 'd_1', message_id: 'm_r' + id, title: `12 月 ${26 + day} 日 工业机器人简报`, file_name: `简报 2026-12-${26 + day}.md`, saved_to: `/Users/me/Documents/小研/简报 2026-12-${26 + day}.md`, created_at: at(8, 6, day) },
+  actions: [{ ...act('b1', '查看全文', 'primary'), open: true }, act('b2', '仅看与我们相关的')], created_at: at(8, 6, day), ...o });
+const mornings = [robots('t', 0, '今日重点：谐波减速器报价下调约 10%，给月亮齿轮厂的报价可重新核算。另外两件：一家同行公布了装配节拍数据；协作机器人新标准开始征求意见。'),
+  robots('y', -1, '今日重点：伺服电机交期延长至八周，月亮齿轮厂的备件需提前下单。另外两件：行业协会发布年度出货量；一家同行在苏州设立服务中心。', { read_at: at(8, 40, -1), section: 'earlier' })];
+const mornRuns = [run('u_1', 'automation', '每日简报', 'done', at(8), at(8, 6)), { ...run('u_0', 'automation', '每日简报', 'done', at(8, 0, -1), at(8, 5, -1)), cost: { usd: .38, estimated: true, tokens_in: 46800, tokens_out: 1900, tokens_cached: 28000 } }];
+
 const emptied = run('u_e', 'schedule', '每日简报', 'empty', at(8), at(8, 1), 'Failed to create the process');
-export const DETAIL = detail, BLANK = blank, MINUTED = minuted, EMPTIED = emptied, DOCS = { d_1: BRIEF, d_0: BRIEF.replaceAll('26 日', '25 日'), d_t: BRIEF, d_m: '# 项目会 · 2026-12-26\n' };
+export const DETAIL = detail, BLANK = blank, MINUTED = minuted, EMPTIED = emptied, MORNINGS = mornRuns, DOCS = { d_1: BRIEF, d_0: BRIEF.replaceAll('26 日', '25 日'), d_t: BRIEF, d_m: '# 项目会 · 2026-12-26\n' };
 // name -> { time, residents, messages, view }
 export const FIXTURES = {
   empty: { residents: [], time: '14:00' }, scanning: { residents: [], time: '14:00' }, 'scanning-bare': { residents: [], time: '14:00' }, app: { residents: [yan(), mi(), zhang()], view: { name: 'app' } },
@@ -230,6 +238,7 @@ export const FIXTURES = {
   day: { time: '10:20', residents: trio, messages: [ask()] },
   crew: { time: '10:20', residents: [yan({ role: '行业研究' }), mi({ role: '会议秘书兼行政助理', next: null, watching: '会议记录' }), zhang({ role: '应收应付对账' }), he({ role: '合同到期提醒' }), bao({ role: '快递收发登记' })] },
   shelf: { time: '10:20', residents: five(), messages: [expiring] },
+  result: { time: '08:20', residents: five({ pending: 0 }).map(r => r.id === 'yan' ? yan({ role: '行业研究', unread: 1 }) : r), messages: mornings, view: { name: 'card', id: 'yan' } },
   handover: { time: '09:04', residents: five().filter(r => !['mi', 'he'].includes(r.id)), view: { name: 'movein', preview: 'penny' } },
   movein: { ...movein({ preview: 'penny' }), time: '10:20', residents: five().filter(r => !['mi', 'he'].includes(r.id)) },
   ...Object.fromEntries(['keyed', 'nameless', 'much', 'able'].map(k => ['movein-' + k, movein({ preview: k })])), 'movein-signin': movein({ preview: 'penny' }),

@@ -41,9 +41,9 @@ LivingRoom is not designed for multi-agent pipelines, team web dashboards or hos
 
 ## What they see
 
-<p align="center"><img src="docs/images/movein.png" width="720" alt="Penny before moving in: what is included, what needs reconnection, and the Move in button"></p>
+<p align="center"><img src="docs/images/result.png" width="720" alt="Scout's chat in the morning: the brief with its summary, where the file is saved, and the record of the run with its duration and cost"></p>
 
-They review what is included and what it may do, fill in the blanks and move it in.
+Each morning the result is there: a file in a folder they chose, and a line saying what was done and what it cost.
 
 <p align="center"><img src="docs/images/settings.png" width="720" alt="The settings list: persona, model, permission, budget, plan usage, skills, memory and schedule"></p>
 

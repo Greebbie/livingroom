@@ -1,7 +1,7 @@
 // An in-memory stand-in for the core, so every screen opens without it.
 // It answers the routes in docs/API.md well enough to click through.
 import { english } from './en.js';
-import { FIXTURES, DETAIL, BLANK, MINUTED, EMPTIED, DOCS, FILES, OPTIONS, LEGACY, BOTS, PREVIEWS, LOOKS, DATE, BROKEN, opAt, opDone, makeProposal, newcomer } from './data.js';
+import { FIXTURES, DETAIL, BLANK, MINUTED, EMPTIED, MORNINGS, DOCS, FILES, OPTIONS, LEGACY, BOTS, PREVIEWS, LOOKS, DATE, BROKEN, opAt, opDone, makeProposal, newcomer } from './data.js';
 
 export function makeFixture(name, time, params) {
   const f = structuredClone(FIXTURES[name] || FIXTURES.empty);
@@ -14,6 +14,7 @@ export function makeFixture(name, time, params) {
   const homes = {}, files = { ...FILES }, options = structuredClone(OPTIONS);
   const home = id => homes[id] ||= structuredClone(DETAIL[id] || BLANK);
   if (name === 'finished') home('yan').runs = [EMPTIED];
+  if (name === 'result') home('yan').runs = structuredClone(MORNINGS);
   if (name === 'handover') home('mi').runs = [MINUTED];
   if (name === 'set-gemini') options.executors.push(structuredClone(LEGACY));
   if (name === 'bare') for (const e of options.executors) Object.assign(e, { available: false, version: '', signed_in: '', note: `未找到 ${e.program}`, sign_in: '' });

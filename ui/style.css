@@ -128,6 +128,7 @@ details[open] > summary.sec::after { content: "收起"; }
 .say-it p { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .say-it p.clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: pointer; }
 .card .btns { margin-top: 5px; }
+.card .saved { margin-top: 3px; overflow-wrap: anywhere; }
 .card .btns > button { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 .card .result { margin-top: 5px; }
 .card.done h2 { font-weight: 400; }
