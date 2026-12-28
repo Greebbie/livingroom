@@ -25,6 +25,8 @@ Why LivingRoom is built the way it is, by topic. [DESIGN.md](DESIGN.md) describe
 - **Reading `outbox/` forgives what does not change the meaning**: code fences, trailing commas, line breaks inside strings, common aliases. What still cannot be read goes back to the resident once, with the reason.
 - **`AGENTS.md` has a complete example for each type of message.** Small models copy an example more reliably than they follow a description.
 
+- **A run that delivers nothing is not "done".** A CLI ends its turn normally when a model gives up. For the schedule, a new file or a test run, the record says "Finished without a result" and the user is asked to look. A chat may end in words.
+
 ## External actions
 
 - **Verification looks four times, at 0, 2, 7 and 17 seconds, before it accepts that an entry is missing.** With a single look, a system that is slow to list a new ticket would end up with two.
@@ -64,6 +66,9 @@ Why LivingRoom is built the way it is, by topic. [DESIGN.md](DESIGN.md) describe
 
 - **Detection runs only the CLI's own commands** (`--version`, sign-in status, list of models) and never reads credential files.
 - **`PATH` is completed at startup** from the login shell and the usual install folders. An app opened from the Finder has a minimal `PATH` and finds no CLI.
+- **On Windows, the registry fills in what `PATH` lacks.** That is App Paths and the Codex app from the Microsoft Store, whose CLI is `app\resources\codex.exe`. `app\Codex.exe` is the desktop app. A program from App Paths counts only if its header says it is for the console: desktop apps share names with CLIs, and asking one for its version would open it. Nothing is searched recursively and nothing is written.
+- **Batch files get a command line of their own.** npm installs CLIs as `.cmd` files, and `cmd.exe` reads quotes, `&` and `%` differently from other programs. `internal/quiet` quotes for it and refuses line breaks. Prompts never travel on a command line.
+- **Marks of an enclosing agent session are not passed on.** Codex on Windows starts no command if it inherits those of its desktop app.
 - **Antigravity and Gemini CLI are one entry.** Google replaced one with the other. The old one is listed only where it is installed, and residents are not switched on their own: the two may use different accounts.
 - **The opencode download is pinned to one version and one checksum per archive.** The GitHub archive and the npmmirror.com archive contain the same program but are packed differently, so each has its own checksum. A new version needs both archives downloaded and compared. If a checksum does not match, nothing is installed and the other source is not tried.
 

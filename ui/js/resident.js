@@ -6,7 +6,7 @@ import { face, messageCard } from './cards.js';
 import { shell } from './shell.js';
 import { modeList, small, line, pick, text, secret, toggle, path, modelText, modelDraft, modelBody, modelForm, fromTrigger, triggerOf, whenForm, priceForm, priceRows, priced, usd } from './forms.js';
 
-const RUN = { queued: '排队中', running: '运行中', waiting: '等待回复', done: '已完成', failed: '失败', interrupted: '已中断' };
+const RUN = { queued: '排队中', running: '运行中', waiting: '等待回复', done: '已完成', empty: '已结束，未交付成果', failed: '失败', interrupted: '已中断' };
 const KIND = { chat: '你的请求', continuation: '继续处理', rerun: '重新运行', trial: '试运行' };
 
 // c: what main.js offers: now, render, run, attempt, say, close, doing, options, cards, leave
@@ -49,7 +49,7 @@ const spent = x => x && (x.usd != null ? (x.estimated ? t`约 ${usd(x.usd)}` : u
 function runLine(u, c) {
   const clock = d => hm(new Date(d)), from = u.started_at || u.created_at, days = past(from, c.now());
   const when = days.includes(':') ? days : `${days} ${clock(from)}`; // older days come without a time
-  return h('p.runline' + (u.status === 'failed' || u.status === 'interrupted' ? '.bad' : ''), null,
+  return h('p.runline' + (['empty', 'failed', 'interrupted'].includes(u.status) ? '.bad' : ''), null,
     [u.ended_at && clock(u.ended_at) !== clock(from) ? `${when}–${clock(u.ended_at)}` : when, u.kind === 'trial' && u.name ? t`试运行：${u.name}` : u.name || t(KIND[u.kind] || u.kind),
       u.ended_at && u.started_at && took(u.started_at, u.ended_at), u.status === 'running' ? u.step || t(RUN.running) : t(RUN[u.status] || u.status), spent(u.cost), u.reason].filter(Boolean).join(' · '));
 }

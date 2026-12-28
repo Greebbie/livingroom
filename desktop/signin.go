@@ -13,19 +13,27 @@ import (
 // which the CLI's own login command already runs; what happens there we do not
 // see. The page names the executor, never a command.
 func (s *shell) signIn(executor string) error {
-	command := host.SignIn(executor)
-	if len(command) == 0 {
-		return lang.Errorf("未知的运行引擎：%s", executor)
-	}
-	// The same PATH the residents are started with, see userpath.
-	bin, err := exec.LookPath(command[0])
+	bin, args, err := loginOf(executor)
 	if err != nil {
-		return lang.Errorf("未找到 %s", command[0])
+		return err
 	}
-	if err := openTerminal(bin, command[1:]); err != nil {
-		return lang.Errorf("无法打开终端。请手动打开终端并运行 %s", strings.Join(command, " "))
+	if err := openTerminal(bin, args); err != nil {
+		return lang.Errorf("无法打开终端。请手动打开终端并运行 %s", strings.Join(host.SignIn(executor), " "))
 	}
 	return nil
+}
+
+// loginOf finds the program the way the residents' runs do: on the PATH that
+// userpath has put together.
+func loginOf(executor string) (bin string, args []string, err error) {
+	command := host.SignIn(executor)
+	if len(command) == 0 {
+		return "", nil, lang.Errorf("未知的运行引擎：%s", executor)
+	}
+	if bin, err = exec.LookPath(command[0]); err != nil {
+		return "", nil, lang.Errorf("未找到 %s", command[0])
+	}
+	return bin, command[1:], nil
 }
 
 // signInScript is what the macOS Terminal is given. It takes itself away first;

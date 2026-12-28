@@ -155,8 +155,8 @@ export const LEGACY = { name: 'gemini', title: 'Gemini CLI（旧版）', program
 export const OPTIONS = {
   modes: MODES,
   executors: [
-    { name: 'claude', title: 'Claude Code', available: true, version: '2.1.354', signed_in: 'yes', private: false, note: '已登录', sign_in: '', free: '', models: ['haiku', 'sonnet', 'opus'], efforts: ['low', 'medium', 'high'] },
-    { name: 'codex', title: 'Codex', available: true, version: '0.178.0', signed_in: 'no', private: false, note: '尚未登录', sign_in: 'codex login', free: '', models: [], efforts: ['low', 'medium', 'high'] },
+    { name: 'claude', title: 'Claude Code', path: '/opt/homebrew/bin/claude', available: true, version: '2.1.354', signed_in: 'yes', private: false, note: '已登录', sign_in: '', free: '', models: ['haiku', 'sonnet', 'opus'], efforts: ['low', 'medium', 'high'] },
+    { name: 'codex', title: 'Codex', path: '/opt/homebrew/bin/codex', available: true, version: '0.178.0', signed_in: 'no', private: false, note: '尚未登录', sign_in: 'codex login', free: '', models: [], efforts: ['low', 'medium', 'high'] },
     { name: 'antigravity', title: 'Antigravity（原 Gemini CLI）', available: true, version: '1.6.4', signed_in: 'yes', private: false, note: '已登录', sign_in: '', free: '', models: ['gemini-4-neon'], efforts: ['low', 'medium', 'high', 'xhigh'] },
     { name: 'grok', title: 'Grok', available: false, version: '', signed_in: '', private: false, note: '未找到 grok', sign_in: '', free: '', models: [], efforts: [] },
     { name: 'opencode', title: 'opencode', available: false, version: '', signed_in: '', private: false, note: '未找到 opencode', sign_in: '', free: '', models: [], efforts: [] }].map(e => ({ ...e, program: { antigravity: 'agy' }[e.name] || e.name })),
@@ -221,7 +221,8 @@ const expiring = msg('m_he', 'he', 'note', '两份合同将于下月到期', '�
 const ticket = o => [opMsg(op('proposed'), o), minutes];
 const minuted = { ...run('u_m', 'automation', '整理会议记录', 'done', at(9, 1), at(9, 3)), resident_id: 'mi', cost: { usd: 0.02, estimated: true, tokens_in: 21400, tokens_out: 1900, tokens_cached: 12000 } };
 
-export const DETAIL = detail, BLANK = blank, MINUTED = minuted, DOCS = { d_1: BRIEF, d_0: BRIEF.replaceAll('26 日', '25 日'), d_t: BRIEF, d_m: '# 项目会 · 2026-12-26\n' };
+const emptied = run('u_e', 'schedule', '每日简报', 'empty', at(8), at(8, 1), 'Failed to create the process');
+export const DETAIL = detail, BLANK = blank, MINUTED = minuted, EMPTIED = emptied, DOCS = { d_1: BRIEF, d_0: BRIEF.replaceAll('26 日', '25 日'), d_t: BRIEF, d_m: '# 项目会 · 2026-12-26\n' };
 // name -> { time, residents, messages, view }
 export const FIXTURES = {
   empty: { residents: [], time: '14:00' }, scanning: { residents: [], time: '14:00' }, 'scanning-bare': { residents: [], time: '14:00' }, app: { residents: [yan(), mi(), zhang()], view: { name: 'app' } },
@@ -244,7 +245,7 @@ export const FIXTURES = {
   card: card(), 'card-context': card({ context: { id: 'm_brief', title: '12 月 26 日简报' } }),
   ...Object.fromEntries(['soul', 'model', 'permission', 'budget', 'notify', 'skills', 'memory', 'automations', 'tools', 'look', 'leave'].map(k => ['set-' + k, card({ tab: 'settings', open: k })])),
   ...Object.fromEntries(['gemini', 'nogemini'].map(k => { const f = card({ tab: 'settings', open: 'model' }); f.residents[0].model = { ...f.residents[0].model, executor: 'gemini', executor_title: 'Gemini CLI（旧版）', model: '', effort: '' }; return ['set-' + k, f]; })),
-  settings: card({ tab: 'settings' }), 'plan-out': planOut(), broken: card({ tab: 'settings', open: 'automations' }),
+  finished: card(), settings: card({ tab: 'settings' }), 'plan-out': planOut(), broken: card({ tab: 'settings', open: 'automations' }),
  'set-actions': { ...card({ tab: 'settings', open: 'actions' }), view: { name: 'card', id: 'mi', tab: 'settings', open: 'actions' } },
   'movein-sample': movein({ source: 'sample' }), 'movein-new': movein({ source: 'new' }), 'movein-resident': movein({ source: 'resident' }), 'movein-orca': movein({ source: 'orca' }), 'movein-folder': movein({ source: 'folder' }),
   'preview-new': movein({ preview: 'new' }), 'preview-resident': movein({ preview: 'resident' }), 'preview-orca': movein({ preview: 'orca' }), 'preview-long': movein({ preview: 'long' }),

@@ -1,7 +1,7 @@
 // An in-memory stand-in for the core, so every screen opens without it.
 // It answers the routes in docs/api.md well enough to click through.
 import { english } from './en.js';
-import { FIXTURES, DETAIL, BLANK, MINUTED, DOCS, FILES, OPTIONS, LEGACY, BOTS, PREVIEWS, LOOKS, DATE, BROKEN, opAt, opDone, makeProposal, newcomer } from './data.js';
+import { FIXTURES, DETAIL, BLANK, MINUTED, EMPTIED, DOCS, FILES, OPTIONS, LEGACY, BOTS, PREVIEWS, LOOKS, DATE, BROKEN, opAt, opDone, makeProposal, newcomer } from './data.js';
 
 export function makeFixture(name, time, params) {
   const f = structuredClone(FIXTURES[name] || FIXTURES.empty);
@@ -13,6 +13,7 @@ export function makeFixture(name, time, params) {
   if (f.view?.context) f.view.context = params.get('lang') === 'en' ? english(f.view.context) : f.view.context;
   const homes = {}, files = { ...FILES }, options = structuredClone(OPTIONS);
   const home = id => homes[id] ||= structuredClone(DETAIL[id] || BLANK);
+  if (name === 'finished') home('yan').runs = [EMPTIED];
   if (name === 'handover') home('mi').runs = [MINUTED];
   if (name === 'set-gemini') options.executors.push(structuredClone(LEGACY));
   if (name === 'bare') for (const e of options.executors) Object.assign(e, { available: false, version: '', signed_in: '', note: `未找到 ${e.program}`, sign_in: '' });
@@ -59,8 +60,8 @@ export function makeFixture(name, time, params) {
       if (m.kind === 'ask' && key === 'opt1') later(600, () => put({ ...makeProposal(), read_at: null }));
       return { message: m.kind === 'delivery' ? m : decide(m, label), run: m.kind === 'delivery' ? {} : null };
     }],
-    ['GET /settings', () => ({ language: choice, in_use: spoken, home: '/Users/me/Library/Application Support/LivingRoom', version: '0.2.0' })],
-    ['PATCH /settings', (_, b) => { choice = b.language; spoken = choice || 'zh'; on?.state(state()); return { language: choice, in_use: spoken, home: '/Users/me/Library/Application Support/LivingRoom', version: '0.2.0' }; }],
+    ['GET /settings', () => ({ language: choice, in_use: spoken, home: '/Users/me/Library/Application Support/LivingRoom', version: '0.2.1' })],
+    ['PATCH /settings', (_, b) => { choice = b.language; spoken = choice || 'zh'; on?.state(state()); return { language: choice, in_use: spoken, home: '/Users/me/Library/Application Support/LivingRoom', version: '0.2.1' }; }],
     ['GET /options(?:\\?fresh=1)?', () => options],
     ['GET /install', () => ({ install: options.install })],
     ['POST /install', (_, b) => {

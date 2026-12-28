@@ -28,6 +28,7 @@ const (
 // Status is what a CLI says about itself.
 type Status struct {
 	Found   bool
+	Path    string // which file it is
 	Version string
 	Private bool   // it is the copy in LivingRoom's own folder
 	Problem string // why it cannot be used although it is there
@@ -58,7 +59,7 @@ func (c *cli) Check(ctx context.Context) Status {
 	if bin == "" {
 		return Status{}
 	}
-	s := Status{Found: true, Private: bin == c.private}
+	s := Status{Found: true, Path: bin, Private: bin == c.private}
 	if err != nil {
 		s.Problem = err.Error()
 	}
@@ -83,8 +84,10 @@ func (c *cli) Check(ctx context.Context) Status {
 // prints on standard output. With stdin it is kept open until every request in it
 // has its answer, whatever the order. The first is only a greeting.
 func (c *cli) ask(ctx context.Context, bin, stdin string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, bin, args...)
-	quiet.Hide(cmd)
+	cmd, err := quiet.Command(ctx, bin, args...)
+	if err != nil {
+		return "", err
+	}
 	quiet.Group(cmd)
 	cmd.Cancel = func() error { return quiet.KillTree(cmd) }
 	cmd.Dir = os.TempDir() // a project's settings are not wanted here

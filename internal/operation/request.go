@@ -131,8 +131,10 @@ func (e *Engine) command(ctx context.Context, c *pack.CmdStep, v vars) ([]byte, 
 	}
 	ctx, cancel := context.WithTimeout(ctx, e.cfg.RequestTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
-	quiet.Hide(cmd)
+	cmd, err := quiet.Command(ctx, args[0], args[1:]...)
+	if err != nil {
+		return nil, err
+	}
 	cmd.Env = append(os.Environ(), "LIVINGROOM_CONN_KEY="+v.key, "LIVINGROOM_OP_ID="+v.m["op_id"])
 	var errb bytes.Buffer
 	cmd.Stderr = &errb
@@ -157,6 +159,9 @@ func (e *Engine) send(ctx context.Context, h *pack.HTTPStep, c *pack.CmdStep, v 
 		if _, err := e.command(ctx, c, v); err != nil {
 			if errors.Is(err, exec.ErrNotFound) {
 				return rejected, lang.T("本机没有 ") + c.Args[0]
+			}
+			if errors.Is(err, quiet.ErrArguments) {
+				return rejected, lang.Sprintf("内容中有换行，无法安全地传递给 %s，命令未执行", c.Args[0])
 			}
 			return unknown, lang.T("命令未正常结束：") + e.scrub(err.Error(), v)
 		}

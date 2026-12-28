@@ -18,6 +18,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -57,8 +58,9 @@ type Usage struct {
 }
 
 type Result struct {
-	Text  string // closing words
-	Usage Usage
+	Text    string // closing words
+	Trouble string // why the last command could not even be started, if so
+	Usage   Usage
 }
 
 // ErrNoSession means the conversation to go on with is not there any more.
@@ -126,6 +128,7 @@ type stream struct {
 	started func(string)
 	allow   func(Allowance)
 	text    string // closing words
+	trouble string // see Result
 	err     string // error reported inside the stream
 	limited bool   // the subscription is used up, and that is what err is about
 	lost    bool   // the session to resume is gone
@@ -262,10 +265,15 @@ func (c *cli) find(ctx context.Context) (string, error) {
 	return all[0], first
 }
 
+// enclosing are the variables with which an agent marks what it starts. If one of
+// them started LivingRoom, they must not reach a resident's CLI: with the last two,
+// Codex on Windows believes it runs inside its desktop app and starts no command.
+var enclosing = []string{"CLAUDECODE=", "CLAUDE_CODE_ENTRYPOINT=", "CODEX_WINDOWS_REGISTERED_CORE=", "CODEX_WINDOWS_SANDBOX_PACKAGE_FAMILY="}
+
 // environ is the inherited environment minus our own variables, minus markers
 // of an enclosing agent session, minus what the adapter drops, plus its own.
 func environ(base []string, set map[string]string, drop []string) []string {
-	drop = append([]string{"LIVINGROOM_", "CLAUDECODE=", "CLAUDE_CODE_ENTRYPOINT="}, drop...)
+	drop = slices.Concat([]string{"LIVINGROOM_"}, enclosing, drop)
 	var out []string
 next:
 	for _, kv := range base {
@@ -304,8 +312,10 @@ func (c *cli) Run(ctx context.Context, job Job) (Result, error) {
 	if spec.line == nil {
 		spec.line = c.line
 	}
-	cmd := exec.CommandContext(ctx, bin, spec.args...)
-	quiet.Hide(cmd)
+	cmd, err := quiet.Command(ctx, bin, spec.args...)
+	if err != nil {
+		return Result{}, lang.Errorf("%s 无法启动：%w", c.Title(), err)
+	}
 	cmd.Dir = job.Dir
 	cmd.Env = environ(os.Environ(), spec.set, spec.drop)
 	cmd.WaitDelay = 5 * time.Second
@@ -368,7 +378,7 @@ func (c *cli) Run(ctx context.Context, job Job) (Result, error) {
 	st.hangUp()
 	st.asking.Wait()
 	err = cmd.Wait()
-	res := Result{Text: strings.TrimSpace(st.text), Usage: st.usage}
+	res := Result{Text: strings.TrimSpace(st.text), Trouble: st.trouble, Usage: st.usage}
 	switch {
 	case ctx.Err() != nil:
 		return res, ctx.Err()

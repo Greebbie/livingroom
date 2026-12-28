@@ -305,6 +305,7 @@ const (
 	RunRunning     = "running"
 	RunWaiting     = "waiting"
 	RunDone        = "done"
+	RunEmpty       = "empty" // ended well, but a result was expected and there is none
 	RunFailed      = "failed"
 	RunInterrupted = "interrupted"
 )

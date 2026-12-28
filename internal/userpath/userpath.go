@@ -6,17 +6,41 @@ package userpath
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
+)
+
+var (
+	mu        sync.Mutex
+	inherited []string // the PATH this process was given; nil before Fix
 )
 
 // Fix gives this process the PATH of the user's terminal, followed by the
 // folders installers commonly use. It is called once, before anything is
 // started; what we start inherits it.
 func Fix() {
+	mu.Lock()
+	defer mu.Unlock()
+	inherited = Dirs()
 	home, _ := os.UserHomeDir()
-	os.Setenv("PATH", join(filepath.SplitList(os.Getenv("PATH")), theirs(), common(home)))
+	set(theirs(), common(home))
 }
+
+// Refresh reads again what is installed, for somebody who has just installed
+// something. Only Windows needs it: there a new version from the Store has a new
+// folder. Elsewhere it would start the user's login shell once more.
+func Refresh() {
+	mu.Lock()
+	defer mu.Unlock()
+	if runtime.GOOS == "windows" && inherited != nil {
+		home, _ := os.UserHomeDir()
+		set(theirs(), common(home))
+	}
+}
+
+func set(more ...[]string) { os.Setenv("PATH", join(append([][]string{inherited}, more...)...)) }
 
 // Dirs is where programs are looked for right now.
 func Dirs() []string { return filepath.SplitList(os.Getenv("PATH")) }

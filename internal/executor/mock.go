@@ -17,8 +17,9 @@ type Mock struct{}
 
 // Scenario is a list of beats, each doing the fields it has, in this order.
 type Scenario struct {
-	Beats []Beat `json:"beats"`
-	Say   string `json:"say"` // closing words
+	Beats   []Beat `json:"beats"`
+	Say     string `json:"say"`     // closing words
+	Trouble string `json:"trouble"` // see Result
 	// What it says about the subscription, and whether a failure is because of it.
 	Allowance *Allowance `json:"allowance"`
 	Limited   bool       `json:"limited"`
@@ -129,6 +130,6 @@ func (Mock) Run(ctx context.Context, job Job) (res Result, err error) {
 			return res, errors.New(bt.Fail)
 		}
 	}
-	res.Text = sc.Say
+	res.Text, res.Trouble = sc.Say, sc.Trouble
 	return res, ctx.Err()
 }

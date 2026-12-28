@@ -5,6 +5,7 @@ import { t } from './i18n.js';
 
 export const small = (...kids) => h('span.small', null, kids);
 export const line = (label, ...kids) => h('label.line', null, h('span', null, label), kids);
+const titled = (el, title) => { if (title) el.title = title; return el; };
 
 export function pick(keep, value, options, onchange) {
   // Options are [value, text]. The value is in the markup, so a change repaints.
@@ -135,8 +136,8 @@ export function modelForm(d, options, redraw, k = 'md', c, told) {
   const put = (key, value) => { d[key] = value; const el = document.querySelector(`[data-keep="${k}${key}"]`); if (el) el.value = value; };
   const live = told !== undefined && { after: redraw }; // what is said above changes with these two
   return h('div.grid', null,
-    line(t`运行引擎`, pick(k + 'ex', d.executor, [!ex && [d.executor, t`${d.executor}（已不可用）`, true], ...options.executors.map(e => [e.name, chosen(e), !e.available])].filter(Boolean),
-      set('executor', () => { const e = options.executors.find(x => x.name === d.executor); put('model', e.signed_in === 'no' && e.free || ''); d.effort = ''; }))),
+    titled(line(t`运行引擎`, pick(k + 'ex', d.executor, [!ex && [d.executor, t`${d.executor}（已不可用）`, true], ...options.executors.map(e => [e.name, chosen(e), !e.available])].filter(Boolean),
+      set('executor', () => { const e = options.executors.find(x => x.name === d.executor); put('model', e.signed_in === 'no' && e.free || ''); d.effort = ''; }))), ex?.path),
     line(t`模型`, text(k + 'model', d, 'model', { list: k + 'models', placeholder: d.executor === 'opencode' ? t`服务商/模型` : t`默认`, ...live }),
       ex?.models.length > 0 && h('datalist', { id: k + 'models' }, ex.models.map(m => h('option', { value: m })))),
     line(t`思考深度`, ex?.efforts.length ? pick(k + 'ef', d.effort, [['', t`默认`], ...ex.efforts.map(e => [e, effort(e)])], set('effort')) : h('span.small', null, t`不可调整`)),

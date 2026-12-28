@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -295,6 +296,86 @@ cat > /dev/null
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatal("what the CLI had started is still running")
+}
+
+// A made-up Codex that fails the way the real one does on Windows when its desktop
+// app started LivingRoom, and that otherwise says what it was answered.
+func TestCodexAsAProcess(t *testing.T) {
+	if _, err := os.Stat("/bin/sh"); err != nil {
+		t.Skip("needs a shell")
+	}
+	bin := t.TempDir()
+	os.WriteFile(filepath.Join(bin, "codex"), []byte(`#!/bin/sh
+[ "$1" = app-server ] || exit 9
+read l; echo '{"id":1,"result":{}}'
+read l; read l; echo '{"id":2,"result":{"thread":{"id":"th"}}}'
+read l; echo '{"id":3,"result":{}}'
+echo '{"method":"item/commandExecution/requestApproval","id":41,"params":{"itemId":"a","command":"first","cwd":"/w"}}'
+read one
+echo '{"method":"item/commandExecution/requestApproval","id":"x-42","params":{"itemId":"b","command":"second","cwd":"/w"}}'
+read two
+if [ -n "$CODEX_WINDOWS_REGISTERED_CORE$Codex_Windows_Sandbox_Package_Family" ]; then
+echo '{"method":"item/completed","params":{"item":{"id":"a","type":"commandExecution","status":"failed","exitCode":-1,"durationMs":0,"aggregatedOutput":"no package identity"}}}'
+fi
+printf '{"method":"item/completed","params":{"item":{"type":"agentMessage","text":"%s"}}}\n' "$(echo "$one $two $CODEX_HOME $CODEX_API_KEY $OPENAI_BASE_URL" | tr -d '"')"
+echo '{"method":"turn/completed","params":{"turn":{"status":"completed"}}}'
+cat > /dev/null
+`), 0o755)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	for k, v := range map[string]string{"CODEX_WINDOWS_REGISTERED_CORE": "1", "Codex_Windows_Sandbox_Package_Family": "OpenAI.Codex", "CODEX_HOME": "/their/codex", "CODEX_API_KEY": "their-key", "OPENAI_BASE_URL": "their-url"} {
+		t.Setenv(k, v)
+	}
+	job := Job{Dir: t.TempDir(), Mode: ModeAsk, Step: func(string) {}, Ask: func(_ context.Context, q Request) (Answer, error) { return Answer{Allow: q.Detail == "first"}, nil }}
+	const answers = "{id:41,result:{decision:accept}} {id:x-42,result:{decision:decline}} /their/codex"
+	if res, err := Codex().Run(context.Background(), job); err != nil || res.Trouble != "" || res.Text != answers+" their-key their-url" {
+		t.Fatal(res, err)
+	}
+	job.Conn = Conn{Key: "own-key"}
+	if res, err := Codex().Run(context.Background(), job); err != nil || res.Text != answers+" own-key" {
+		t.Fatal(res, err)
+	}
+}
+
+func TestCodexSaysWhatDidNotStart(t *testing.T) {
+	item := func(status string, exit, took int, out string) string {
+		return fmt.Sprintf(`{"method":"item/completed","params":{"item":{"type":"commandExecution","status":%q,"exitCode":%d,"durationMs":%d,"aggregatedOutput":%q}}}`, status, exit, took, out)
+	}
+	const why = "Failed to create unified exec process: registered Core process has no package identity"
+	for _, x := range []struct {
+		want  string
+		lines []string
+	}{
+		{why, []string{item("failed", -1, 0, why)}},
+		{"", []string{item("failed", -1, 0, why), item("completed", 0, 12, "ok")}}, // it went on
+		{"", []string{item("failed", 1, 40, "Access is denied")}},                  // it ran, and said no itself
+		{"", []string{`{"method":"item/completed","params":{"item":{"type":"commandExecution","status":"declined"}}}`}},
+	} {
+		c, _ := buildCodex(Job{})
+		if s, _, _ := talk(c.line, nil, x.lines...); s.trouble != x.want {
+			t.Errorf("%q for %s", s.trouble, x.lines)
+		}
+	}
+}
+
+// What a resident is asked to do goes in through stdin. A command line would be
+// read by cmd.exe where npm installed the CLI.
+func TestPromptIsNeverAnArgument(t *testing.T) {
+	const prompt = "say \"hi\" & calc\n%PATH%"
+	for _, e := range All("") {
+		c := e.(*cli)
+		for _, mode := range []string{ModeAsk, ModeEdits, ModeAuto, ModeFull} {
+			spec, err := c.build(Job{Prompt: prompt, Mode: mode, Dir: t.TempDir()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if spec.cleanup != nil {
+				spec.cleanup()
+			}
+			if all := strings.Join(spec.args, " "); !spec.talk || strings.Contains(all, "calc") || strings.ContainsAny(all, "\r\n") {
+				t.Error(c.name, spec.args)
+			}
+		}
+	}
 }
 
 func claudeTest(b []byte, s *stream) { claudeLine(b, s, false) }

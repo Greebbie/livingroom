@@ -71,7 +71,7 @@ It comes from the real records of runs and messages. The first row that applies 
 | Resting | asleep on a cushion |
 | Anything else | sitting, until the next run |
 
-Failures and interruptions have no picture of their own: they are messages and follow the first two rows. When the current step is not known, it says "Working" and invents no progress.
+Failures, interruptions and runs that end without the expected result have no picture of their own: they are messages and follow the first two rows. When the current step is not known, it says "Working" and invents no progress.
 
 **Vermilion has one meaning: something is waiting for you.** It is used for the dot, the ring, the flag on the mailbox and the dot on the tray icon. Buttons, links, errors and focus rings are never red.
 

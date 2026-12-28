@@ -844,8 +844,10 @@ func (c *cli) version(ctx context.Context, bin string) (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin, "--version")
-	quiet.Hide(cmd)
+	cmd, err := quiet.Command(ctx, bin, "--version")
+	if err != nil {
+		return "", err
+	}
 	cmd.WaitDelay = time.Second
 	b, err := cmd.Output()
 	if err != nil {

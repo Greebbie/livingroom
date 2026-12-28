@@ -156,6 +156,10 @@ func (t *codexTalk) line(b []byte, s *stream) {
 			Text    string `json:"text"`
 			Query   string `json:"query"`
 			Server  string `json:"server"`
+			Status  string `json:"status"`
+			Exit    *int   `json:"exitCode"`
+			Took    int64  `json:"durationMs"`
+			Output  string `json:"aggregatedOutput"`
 			Changes []struct {
 				Path string `json:"path"`
 				Diff string `json:"diff"`
@@ -202,6 +206,11 @@ func (t *codexTalk) line(b []byte, s *stream) {
 			s.step(search(p.Item.Query))
 		case "commandExecution":
 			s.step(lang.T("正在使用命令行"))
+			if x := p.Item.Exit; ev.Method == "item/completed" && x != nil {
+				if s.trouble = ""; p.Item.Status == "failed" && *x < 0 && p.Item.Took == 0 {
+					s.trouble = clip(p.Item.Output, 400) // it never started, so this is Codex speaking
+				}
+			}
 		case "mcpToolCall":
 			s.step(lang.T("正在使用 ") + clip(p.Item.Server, 40))
 		case "fileChange":

@@ -106,7 +106,7 @@ No two residents share `species` and `coat`, and no species comes back before al
 | `propose` | an external operation; render `operation` as the operation card | follows the operation state, see below |
 | `permission` | the resident wants to do something its permission setting does not let pass; `title` says what kind of thing, `body` exactly what. The run waits. **token** | the same for every executor: `allow` (once), `always` (this kind of thing until the run ends), `deny`, and `auto`: allows it and changes the resident's setting to Auto-run. `auto` is left out if the setting is that already; show it as a line below the buttons |
 | `budget` | the month's budget is used up. **token** | `raise` with `input: true` (the new cap in dollars), `wait` |
-| `failure` | a run failed or was interrupted | `rerun`, `dismiss` |
+| `failure` | a run failed, was interrupted, or ended without the result it was meant to bring | `rerun`, `dismiss` |
 | `user` | what the user said (chat). Always read; shown only on the resident page, never returned by `GET /api/messages` unless `resident` is given | none |
 
 - `actions` is already ordered and capped at 3, except for `permission`. `style` is `primary` / `secondary` / `text`. `input: true` means show a text field and send `{"text": "..."}`. `open: true` (deliveries only) means the button just opens the delivery. When there is nothing to press, `actions` is `[]`.
@@ -189,7 +189,8 @@ No two residents share `species` and `coat`, and no species comes back before al
 
 - `cost`: `null` if the CLI said nothing. `estimated: true`: tokens times a price list, also with a subscription login; show it with 约. `false`: an amount the vendor really charges. `usd` is `null` when nobody knows the price of the model. `tokens_in` includes `tokens_cached`.
 - `kind`: `trial` `schedule` `chat` `continuation` `rerun`. `name` is the automation's name, `""` for a chat.
-- `status`: `queued` `running` `waiting` (ended, with something unanswered) `done` `failed` `interrupted`.
+- `status`: `queued` `running` `waiting` (ended, with something unanswered) `done` `empty` `failed` `interrupted`. `empty`: a `schedule`, a `trial` or the `rerun` of one ended without a delivery, a question or a proposal.
+- `reason`: why it failed. On a run that delivered nothing: what the CLI said when its last command could not be started.
 
 ### Connection
 
@@ -211,7 +212,7 @@ A model endpoint plus its key, usable by any number of residents. The key is nev
 ```json
 {
   "server_time": "2026-12-26T09:00:00+08:00",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "language": "zh",
   "max_residents": 24,
   "mailbox": { "unread": 2, "waiting": 1 },
@@ -225,7 +226,7 @@ A model endpoint plus its key, usable by any number of residents. The key is nev
 ## PATCH /api/settings
 
 ```json
-{ "language": "", "in_use": "zh", "home": "/Users/me/Library/Application Support/LivingRoom", "version": "0.2.0" }
+{ "language": "", "in_use": "zh", "home": "/Users/me/Library/Application Support/LivingRoom", "version": "0.2.1" }
 ```
 
 About the app, not about a resident. `PATCH { "language": "" | "zh" | "en" }` → the same shape; `""` follows the computer (Chinese for `zh-*`, English otherwise). It counts at once: a `state` with the new `language` goes to everybody.
@@ -261,7 +262,7 @@ What the model editor and the move-in screen can offer.
 ```json
 {
   "executors": [
-    { "name": "claude", "title": "Claude Code", "program": "claude", "available": true, "version": "2.1.354", "signed_in": "yes", "private": false,
+    { "name": "claude", "title": "Claude Code", "program": "claude", "path": "/opt/homebrew/bin/claude", "available": true, "version": "2.1.354", "signed_in": "yes", "private": false,
       "note": "已登录", "sign_in": "", "free": "", "models": ["haiku", "sonnet", "opus", "fable"], "efforts": ["low", "medium", "high", "xhigh", "max"] }
   ],
   "looked": ["/usr/bin", "/opt/homebrew/bin"],
@@ -275,8 +276,8 @@ What the model editor and the move-in screen can offer.
 }
 ```
 
-- The CLIs themselves are asked (`--version`, `auth status` and the like), never their files. The answers are kept for a minute; `?fresh=1` asks again. This can take a second or two.
-- `executors[].name`: `claude` `codex` `antigravity` `grok` `opencode`, and `gemini` only on a machine where that program is found: Antigravity took its place, is titled `Antigravity（原 Gemini CLI）` here, and stands for both. A resident whose `model.executor` is `gemini` keeps it when the program is gone; its runs then fail with a sentence that says what to switch to. `program` is the command that was looked for (`agy` for Antigravity), `looked` the folders it was looked for in: the `PATH` of the owner's login shell and the usual places.
+- The CLIs themselves are asked (`--version`, `auth status` and the like), never their files. The answers are kept for a minute; `?fresh=1` asks again, and on Windows also looks again for what is installed. This can take a second or two.
+- `executors[].name`: `claude` `codex` `antigravity` `grok` `opencode`, and `gemini` only on a machine where that program is found: Antigravity took its place, is titled `Antigravity（原 Gemini CLI）` here, and stands for both. A resident whose `model.executor` is `gemini` keeps it when the program is gone; its runs then fail with a sentence that says what to switch to. `program` is the command that was looked for (`agy` for Antigravity), `path` the file that was found and will be run (`""` if none), `looked` the folders it was looked for in: the `PATH` of the owner's login shell and the usual places; on Windows also App Paths and the Codex app from the Microsoft Store.
 - `available`: found on `PATH` (or our own copy of opencode, then `private` is `true`) and recent enough. `signed_in`: `yes`, `no`, or `""` if the CLI has no command that tells. `note` is that in one sentence. `sign_in`: what to type in a terminal to log in, `""` if there is no need. `free`: a model that works without a login, `""` if there is none.
 - `install`: the one release of opencode LivingRoom can fetch into its own folder. `offered: false`: there is none for this kind of machine. `state`: `""`, `downloading`, `checking`, `ready`, `failed` (`message` says why), `stopped`. `source`: the site it comes from, `github.com` or `npmmirror.com`, `""` before there is one; `size` is that of the archive there.
 - `models` are suggestions, from the CLI where it can list them; any name can be typed. `efforts: []` means this executor has no such setting.

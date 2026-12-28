@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Greebbie/livingroom/internal/executor"
 	"github.com/Greebbie/livingroom/internal/host"
 )
 
@@ -24,6 +25,25 @@ func TestSignInCommands(t *testing.T) {
 	}
 	if got := consoleLine(`C:\Users\An Li\npm\codex.cmd`, []string{"login"}); got != `cmd.exe /k ""C:\Users\An Li\npm\codex.cmd" login"` {
 		t.Error(got)
+	}
+}
+
+// What signs in is the file that was detected and will be run.
+func TestSignInUsesTheDetectedProgram(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "程序 文件", "app", "resources")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	name, text := "codex", "#!/bin/sh\n[ \"$1\" = --version ] && echo codex-cli 1.2.3\n[ \"$1\" = login ] && exit 1\nexit 0\n"
+	if runtime.GOOS == "windows" {
+		name, text = "codex.cmd", "@if \"%~1\"==\"--version\" (echo codex-cli 1.2.3) else (exit /b 1)\r\n"
+	}
+	os.WriteFile(filepath.Join(dir, name), []byte(text), 0o700)
+	t.Setenv("PATH", t.TempDir()+string(os.PathListSeparator)+dir)
+	found := executor.Check(t.Context(), executor.Codex())
+	bin, args, err := loginOf("codex")
+	if err != nil || bin != filepath.Join(dir, name) || found.Path != bin || found.Version != "1.2.3" || found.Login != executor.SignedOut || strings.Join(args, " ") != "login" {
+		t.Fatal(bin, args, err, found)
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 	"github.com/Greebbie/livingroom/internal/getcli"
 	"github.com/Greebbie/livingroom/internal/lang"
 	"github.com/Greebbie/livingroom/internal/pack"
+	"github.com/Greebbie/livingroom/internal/userpath"
 )
 
 // What there is on this machine to work with, and how to get something if there
@@ -24,6 +25,7 @@ type ExecutorView struct {
 	Name      string   `json:"name"`
 	Title     string   `json:"title"`
 	Program   string   `json:"program"`   // what was looked for
+	Path      string   `json:"path"`      // the file that was found, "" if none
 	Available bool     `json:"available"` // found, and recent enough
 	Version   string   `json:"version"`
 	SignedIn  string   `json:"signed_in"` // yes, no, or "" if the CLI does not tell
@@ -65,6 +67,9 @@ func (h *Host) status(fresh bool) map[string]executor.Status {
 	if !fresh && d.found != nil && time.Since(d.at) < detectedFor {
 		return d.found
 	}
+	if fresh {
+		userpath.Refresh()
+	}
 	found := map[string]executor.Status{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -93,7 +98,7 @@ func (h *Host) showExecutor(e executor.Executor, s executor.Status) ExecutorView
 	if p, ok := e.(interface{ Program() string }); ok {
 		program = p.Program()
 	}
-	v := ExecutorView{Program: program, Name: e.Name(), Title: e.Title(), Available: s.Found && s.Problem == "", Version: s.Version, SignedIn: s.Login, Private: s.Private,
+	v := ExecutorView{Program: program, Path: s.Path, Name: e.Name(), Title: e.Title(), Available: s.Found && s.Problem == "", Version: s.Version, SignedIn: s.Login, Private: s.Private,
 		Free: s.Free, Models: e.Models(), Efforts: e.Efforts()}
 	if len(s.Models) > 0 {
 		v.Models = s.Models

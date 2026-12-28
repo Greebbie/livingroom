@@ -241,6 +241,11 @@ const tests = {
     const { markdown } = await import('../js/dom.js'); const d = markdown('*整句斜体。* 2 * 3 * 4 **粗**');
     check(d.querySelectorAll('em').length === 1 && d.querySelectorAll('strong').length === 1 && d.textContent.includes('2 * 3 * 4'), 'italics, not multiplication');
   },
+  async 'a run without a result, and which file an engine is'() {
+    const p = await open('finished'); check(/每日简报 · .*已结束，未交付成果 · .*Failed to create/.test(p.$('.runline.bad')?.textContent), 'the record says so, and why'); p.done();
+    const q = await open('set-model'); await wait(300); const label = q.$('[data-keep$=ex]').closest('label');
+    check(label.title.endsWith('/claude') && !q.text().includes(label.title), 'the path is there for whoever points at it, and nowhere else'); q.done();
+  },
   async 'room hot spots and Escape'() {
     const p = await open('day'); p.spot('mi').click(); await wait(300); check(p.text().includes('gpt-5.6-luna'), 'resident opens card');
     p.d.dispatchEvent(new p.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(100); check(!p.$('#sheet').className, 'Escape closes');

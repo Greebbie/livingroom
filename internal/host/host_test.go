@@ -216,7 +216,7 @@ func TestOutboxCannotReachOut(t *testing.T) {
 		}
 	}
 	id := str(w.do("POST", "/api/residents/"+r+"/trial", nil), "run", "id")
-	eventually(t, "the run to end", func() bool { return w.run(r, id)["status"] == "done" })
+	eventually(t, "the run to end", func() bool { return w.run(r, id)["status"] == "empty" })
 	ms := w.messages("resident=" + r)
 	if len(ms) != 5 {
 		t.Fatal(ms)

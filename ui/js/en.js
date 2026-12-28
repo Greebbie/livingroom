@@ -62,6 +62,7 @@ export default {
   '已完成': 'Done',
   '失败': 'Failed',
   '已中断': 'Interrupted',
+  '已结束，未交付成果': 'Finished without a result',
   '你的请求': 'Your request',
   '继续处理': 'Follow-up',
   '重新运行': 'Rerun',

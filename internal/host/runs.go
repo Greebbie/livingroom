@@ -147,22 +147,23 @@ func (h *Host) stopped(ctx context.Context) bool {
 }
 
 func (h *Host) execute(ctx context.Context, run *store.Run, a *active) {
-	text, err := h.perform(ctx, run, a)
+	res, err := h.perform(ctx, run, a)
 	if h.stopped(ctx) {
 		return // the row stays "running" and Start explains it
 	}
 	if ctx.Err() != nil {
 		err = lang.Errorf("运行超过 %d 分钟仍未完成，已停止", int(h.cfg.RunTimeout.Minutes()))
 	}
-	if ferr := h.finish(run, text, err); ferr != nil {
+	if ferr := h.finish(run, res, err); ferr != nil {
 		logf("run %s: %v", run.ID, ferr)
 	}
 }
 
-func (h *Host) perform(ctx context.Context, run *store.Run, a *active) (string, error) {
+func (h *Host) perform(ctx context.Context, run *store.Run, a *active) (executor.Result, error) {
+	var res executor.Result
 	ws, err := h.begin(run.ResidentID)
 	if err != nil {
-		return "", err
+		return res, err
 	}
 	defer ws.Close()
 	defer func() {
@@ -197,7 +198,7 @@ func (h *Host) perform(ctx context.Context, run *store.Run, a *active) (string, 
 		}
 		return nil
 	}); err != nil {
-		return "", err
+		return res, err
 	}
 	for _, t := range h.enabledTools(r) {
 		x := executor.Tool{Tool: t}
@@ -209,11 +210,11 @@ func (h *Host) perform(ctx context.Context, run *store.Run, a *active) (string, 
 	ex := h.executor(r.Agent)
 	if r.Agent == executor.Legacy && ex != nil && !ex.Available() {
 		if to := h.executor(executor.Successor); to != nil && to.Available() {
-			return "", lang.Errorf("本机已找不到 Gemini CLI，Google 已用 Antigravity 取代它。请在“设置”的“模型”中切换至 Antigravity")
+			return res, lang.Errorf("本机已找不到 Gemini CLI，Google 已用 Antigravity 取代它。请在“设置”的“模型”中切换至 Antigravity")
 		}
 	}
 	if ex == nil {
-		return "", lang.Errorf("未知的运行引擎：%s", r.Agent)
+		return res, lang.Errorf("未知的运行引擎：%s", r.Agent)
 	}
 
 	// Collect the outbox while the agent works, so a question shows up at once.
@@ -259,7 +260,7 @@ func (h *Host) perform(ctx context.Context, run *store.Run, a *active) (string, 
 	if own {
 		job.Allowance = func(a executor.Allowance) { h.heard(ex.Name(), a) }
 	}
-	res, err := ex.Run(ctx, job)
+	res, err = ex.Run(ctx, job)
 	if errors.Is(err, executor.ErrNoSession) && ctx.Err() == nil {
 		job.Session = "" // the job says what happened before, so a new one will do
 		res, err = ex.Run(ctx, job)
@@ -287,7 +288,7 @@ func (h *Host) perform(ctx context.Context, run *store.Run, a *active) (string, 
 		h.charge(run, conn, res.Usage)
 	}
 	if h.stopped(ctx) {
-		return "", ctx.Err()
+		return res, ctx.Err()
 	}
 	if own && ctx.Err() == nil {
 		err = h.spentRun(r, ex, err)
@@ -298,7 +299,7 @@ func (h *Host) perform(ctx context.Context, run *store.Run, a *active) (string, 
 	if err == nil {
 		err = cerr
 	}
-	return res.Text, err
+	return res, err
 }
 
 func plus(a, b executor.Usage) executor.Usage {
@@ -682,17 +683,24 @@ func title(run *store.Run) string {
 	return lang.T("你的请求")
 }
 
-func (h *Host) finish(run *store.Run, text string, runErr error) error {
+// owesResult says whether somebody expects a result from the run: it was started by
+// the schedule, by a new file or to try it out. A chat is answered in words.
+func owesResult(run *store.Run) bool {
+	return run.Kind == "schedule" || run.Kind == "trial" || run.Kind == "rerun" && run.Name != ""
+}
+
+func (h *Host) finish(run *store.Run, res executor.Result, runErr error) error {
+	text, trouble := res.Text, res.Trouble
 	for _, k := range h.secrets.All() {
-		text = strings.ReplaceAll(text, k, "…")
+		text, trouble = strings.ReplaceAll(text, k, "…"), strings.ReplaceAll(trouble, k, "…")
 		if runErr != nil {
 			runErr = errors.New(strings.ReplaceAll(runErr.Error(), k, "…"))
 		}
 	}
-	open, line := false, ""
+	open, empty, line := false, false, ""
 	var r *store.Resident
 	err := h.st.Do(func(tx *store.Tx) (err error) {
-		open, line = false, lang.Sprintf("%s：已完成", title(run))
+		open, empty, line = false, false, lang.Sprintf("%s：已完成", title(run))
 		if r, err = tx.Resident(run.ResidentID); err != nil {
 			return err
 		}
@@ -703,9 +711,25 @@ func (h *Host) finish(run *store.Run, text string, runErr error) error {
 		ms = slices.DeleteFunc(ms, func(m *store.Message) bool { return m.Kind == "permission" }) // asked for, not handed over
 		now := h.clk.Now()
 		status, reason := store.RunDone, ""
+		if !slices.ContainsFunc(ms, func(m *store.Message) bool { return m.Kind != "note" }) {
+			reason, empty = trouble, runErr == nil && owesResult(run)
+		}
+		if empty {
+			status, line = store.RunEmpty, lang.Sprintf("%s：已结束，未交付成果", title(run))
+		}
 		if runErr == nil && len(ms) == 0 {
 			if text == "" {
 				runErr = lang.Errorf("运行已结束，但没有交付任何内容")
+				if trouble != "" {
+					runErr = errors.New(trouble)
+				}
+			} else if empty {
+				if trouble != "" {
+					text += "\n\n" + trouble
+				}
+				if _, err := tx.AddMessage(failure(run, lang.T("已结束，未交付成果"), text, now)); err != nil {
+					return err
+				}
 			} else if _, err := tx.AddMessage(&store.Message{ResidentID: run.ResidentID, RunID: run.ID, Kind: "note", Body: text, CreatedAt: now}); err != nil {
 				return err
 			}
@@ -741,6 +765,8 @@ func (h *Host) finish(run *store.Run, text string, runErr error) error {
 	h.changed("message", "", run.ResidentID)
 	if runErr != nil {
 		h.notify(r, "could_not_finish", r.Name+lang.T(" 运行失败"), line, "")
+	} else if empty {
+		h.notify(r, "could_not_finish", r.Name+lang.T(" 已结束运行，未交付成果"), line, "")
 	} else if !open { // what it asked was announced when it asked
 		h.notify(r, "task_complete", r.Name+lang.T(" 已完成运行"), line, "")
 	}
