@@ -1,8 +1,4 @@
-<p align="center"><img src="docs/images/mark.png" width="96" height="96" alt=""></p>
-
-<h1 align="center">LivingRoom</h1>
-
-<h3 align="center">调好的 Agent，发过去，对方双击打开。</h3>
+<h1 align="center"><img src="docs/images/banner.zh.png" width="720" alt="LivingRoom：调好的 Agent，发过去，对方双击打开。"></h1>
 
 <p align="center">只有 Agent 本身：8 MB，一个 <code>.resident</code> 文件，不需要 IDE 和工作台。<br>Agent 入住对方的桌面，按日程运行，交付成果，执行你定义的外部操作前先等待对方确认。</p>
 

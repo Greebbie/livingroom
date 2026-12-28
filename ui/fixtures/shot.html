@@ -16,12 +16,16 @@ iframe { display: block; width: 576px; border: 0; }
 #all.social { box-sizing: border-box; width: 640px; height: 320px; padding: 14px 32px 0; flex-direction: column; gap: 12px; background: #e8dcc4; }
 .social header { display: flex; align-items: center; gap: 18px; height: 104px; padding-left: 14px; color: #221c2b; font-family: -apple-system, "Segoe UI", sans-serif; }
 .social h1 { margin: 0; font-size: 38px; line-height: 1.15; letter-spacing: -.5px; } .social p { margin: 4px 0 0; font-size: 18px; }
+/* The top of the READMEs, 720 wide there. A card of its own paper, so it stands on a light and on a dark page. */
+#all.banner { position: relative; box-sizing: border-box; width: 720px; height: 212px; padding: 0 0 0 40px; align-items: center; background: #e8dcc4; border-radius: 6px; overflow: hidden; color: #221c2b; font-family: -apple-system, "Segoe UI", sans-serif; }
+.banner b { display: block; font-size: 50px; line-height: 1.1; letter-spacing: -1px; } .banner p { margin: 9px 0 0; font-size: 20px; line-height: 1.4; white-space: nowrap; }
+.banner svg { position: absolute; left: 0; top: 0; }
 /* The same drawing underneath, all in thick paper: the ink keeps an edge on a dark page. */
 .rim * { stroke: #f4ecdc; stroke-width: 5px; stroke-linejoin: round; fill: #f4ecdc; }
 </style>
 <div id="all"></div>
 <script type="module">
-import { pen, S, g } from '../js/pen.js';
+import { pen, S, L, g } from '../js/pen.js';
 import { resident, draw } from '../js/animals.js';
 import { LOOKS } from './data.js';
 import { english } from './en.js';
@@ -53,6 +57,12 @@ const SHOTS = {
     const owl = draw(resident(LOOKS.mi), 'front');
     all.className = 'drawn';
     all.innerHTML = `<svg width="144" height="144" viewBox="-32.5 -60.5 65 65"><g class="rim">${owl}</g>${owl}</svg>`;
+  },
+  async banner() {
+    const FLOOR = 158, row = ['yan', 'mi', 'zhang', 'he', 'bao'].map((id, i) => g(draw(resident({ ...LOOKS[id], held: '' }), 'front'), `translate(${379 + i * 67},${FLOOR}) scale(1.16)`)).join('');
+    all.className = 'banner';
+    pen(3);
+    all.innerHTML = `<svg width="720" height="212">${L(`346,${FLOOR} 514,${FLOOR} 682,${FLOOR}`, 1.3)}${row}</svg><div><b>LivingRoom</b><p>${lang === 'en' ? 'You send a finished agent.<br>They double-click it.' : '调好的 Agent，发过去，<br>对方双击打开。'}</p></div>`;
   },
   // The clip: the file, what is in it, the owl on the shelf, and the one thing to confirm.
   async handover() {

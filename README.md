@@ -1,8 +1,4 @@
-<p align="center"><img src="docs/images/mark.png" width="96" height="96" alt=""></p>
-
-<h1 align="center">LivingRoom</h1>
-
-<h3 align="center">You send a finished agent. They double-click it.</h3>
+<h1 align="center"><img src="docs/images/banner.png" width="720" alt="LivingRoom: You send a finished agent. They double-click it."></h1>
 
 <p align="center">Just the agent: 8 MB, one <code>.resident</code> file, no IDE or workbench.<br>It moves onto their desktop, runs on schedule,<br>delivers results and waits for their confirmation before any external action you defined.</p>
 

@@ -16,7 +16,7 @@
 | `Scout.resident`, `Penny.resident` | The example residents in English |
 | `小研.resident`, `小秘.resident` | The same in Chinese. GitHub keeps only ASCII in file names: upload them as `Scout-zh.resident` and `Penny-zh.resident` with the Chinese names as labels |
 
-`docs/images/social.png` is uploaded by hand under Settings › General › Social preview.
+`docs/images/social.png` is uploaded by hand under Settings › General › Social preview. `docs/images/banner.png` and `banner.zh.png` are the top of the READMEs. `scripts/shots.sh` draws all three; the tagline in them is set in `ui/fixtures/shot.html`.
 
 ### GitHub Actions
 
