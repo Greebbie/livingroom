@@ -55,7 +55,7 @@ export function makeFixture(name, time, params) {
         const r = who(m.resident_id), p = home(r.id).settings.permission;
         if (key === 'auto') { const x = p.modes.find(x => x.name === 'auto'); Object.assign(p, { mode: x.name, title: x.title, detail: x.detail }); }
         r.run = { ...r.run, step: '工作中' }; later(900, () => { r.run = null; push(r.id); });
-        return { message: decide(m, label), run: null };
+        return { message: decide(m, { allow: '已允许一次', always: '已允许本次运行', deny: '已拒绝', auto: '已允许，权限改为自动运行' }[key]), run: null };
       }
       if (m.kind === 'budget') { if (key === 'raise') home(m.resident_id).settings.budget.cap = +b.text; return { message: decide(m, key === 'raise' ? `上限已改为 $${b.text}` : label), run: null }; }
       if (m.kind === 'ask' && key === 'opt1') later(600, () => put({ ...makeProposal(), read_at: null }));

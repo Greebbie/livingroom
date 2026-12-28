@@ -54,7 +54,7 @@ function operation(op) {
 export function messageCard(m, ctx, { who = true } = {}) {
   if (m.kind === 'user') return h('p.mine', { 'data-id': m.id }, m.body);
   const op = m.operation, all = m.actions.filter(a => !a.input), buttons = all.filter(a => a.key !== 'auto'), auto = all.find(a => a.key === 'auto'), inputs = m.actions.filter(a => a.input);
-  const looks = ctx.appearanceOf(m.resident_id), when = h('span.small.when', null, first(past(m.created_at, ctx.now))), 
+  const looks = ctx.appearanceOf(m.resident_id), when = h('span.small.when', null, first(past(m.created_at, ctx.now))),
     clip = who && m.kind !== 'permission' && !ctx.long(m.id); // what is to be allowed is shown, not hinted at
   const title = m.title || (who ? m.body.split('\n')[0] : ''), body = m.title || !who ? m.body : m.body.split('\n').slice(1).join('\n');
   return h('article.card' + (m.section === 'earlier' && !op ? '.done' : ''), { 'data-id': m.id },

@@ -27,8 +27,7 @@ export function upcoming(iso, now) {
   const d = new Date(iso), n = dayDiff(d, now);
   if (n === 0) return t`今天 ${hm(d)}`;
   if (n === 1) return t`明天 ${hm(d)}`;
-  if (n > 1 && n < 7) return `${named(d, { weekday: 'short' })} ${hm(d)}`;
-  return `${monthDay(d)} ${hm(d)}`;
+  return `${n > 1 && n < 7 ? named(d, { weekday: 'short' }) : monthDay(d)}${isEn() ? ' at ' : ' '}${hm(d)}`;
 }
 // For a time that stands alone, as "tomorrow at 8:00" does not in English.
 export const first = s => s && s[0].toUpperCase() + s.slice(1);

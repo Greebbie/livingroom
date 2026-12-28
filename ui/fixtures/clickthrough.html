@@ -130,7 +130,7 @@ const tests = {
     const p = await open('settings'); const set = (k, v, ev = 'change') => { const e = p.$(`[data-keep="${k}"]`); e.value = v; e.dispatchEvent(new p.w.Event(ev, { bubbles: true })); };
     await p.click('Claude Code · haiku'); check(!!p.$('[data-keep=mdex]'), 'the chip opens the model editor');
     set('mdex', 'codex'); await wait(100); check(p.$('[data-keep=mdmodel]').value === '', 'another executor clears the model'); set('mdmodel', 'gpt-x', 'input'); set('mdef', 'low'); await wait(100);
-    check(p.$('[data-keep=mdmodel]').value === 'gpt-x', 'typing survives a repaint'); await p.click('保存', 300); check(p.$('.chipbtn').textContent === 'Codex · gpt-x · 快速', 'model saved');
+    check(p.$('[data-keep=mdmodel]').value === 'gpt-x', 'typing survives a repaint'); await p.click('保存', 300); check(p.$('.chipbtn').textContent === 'Codex · gpt-x' && p.$('[data-set=model]').textContent.includes('gpt-x · 快速'), 'model saved, and the button in the head leaves room for the state');
     await p.click('技能'); const sw = p.$('[data-id=weekly] [role=switch]'); sw.click(); await wait(300); check(p.text().includes('1/3') && !p.$('[data-id=weekly] [role=switch]').checked, 'skill switched off');
     await p.click('角色设定', 300); const t = p.$('textarea'); check(t.value.startsWith('# 小研'), 'soul loaded'); t.value += 'x'; t.dispatchEvent(new p.w.Event('input')); p.w.dispatchEvent(new p.w.Event('fixture-up')); await wait(300);
     check(p.$('textarea').value.endsWith('x'), 'edit survives a refresh'); await p.click('保存', 300); check(!p.$('textarea'), 'editor closes'); p.done();

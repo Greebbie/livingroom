@@ -32,8 +32,8 @@
     },
     {
       "key": "watch",
-      "label": "重点关注的公司或话题",
-      "hint": "以顿号分隔，选填",
+      "label": "重点关注",
+      "hint": "公司或话题，以顿号分隔，选填",
       "options": [],
       "default": "",
       "required": false

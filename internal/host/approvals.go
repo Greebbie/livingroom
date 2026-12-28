@@ -212,7 +212,14 @@ func (h *Host) actPermission(m *store.Message, key string) error {
 			return err
 		}
 		label, answer := m.Actions[i].Label, key
-		if key == "auto" {
+		switch key { // the record says what was done, not what the button said
+		case "allow":
+			label = lang.T("已允许一次")
+		case "always":
+			label = lang.T("已允许本次运行")
+		case "deny":
+			label = lang.T("已拒绝")
+		case "auto":
 			label, answer = lang.T("已允许，权限改为自动运行"), "allow"
 		}
 		if first, err = tx.Resolve(m.ID, label, h.clk.Now()); err != nil || !first {

@@ -65,7 +65,7 @@ func TestPermissionWaitsForTheOwner(t *testing.T) {
 	if _, err := os.Stat(w.where(r, "made.txt")); err == nil || len(w.of(r, "permission")) != 1 {
 		t.Fatal("did not wait")
 	}
-	if got := w.press(m, "allow"); str(got, "resolution") != "允许一次" {
+	if got := w.press(m, "allow"); str(got, "resolution") != "已允许一次" {
 		t.Fatal(got)
 	}
 	w.press(m, "deny") // too late, changes nothing
@@ -212,7 +212,7 @@ func TestAllowForThisRun(t *testing.T) {
 	r := w.moveIn(packOf(t, "scout", map[string]string{"mock/chat.json": `{"beats":[{"ask":{"command":"echo 1"}},{"ask":{"command":"echo 2"}},{"ask":{"edit":"/elsewhere/a"}},{"ask":{"command":"echo 3"}},{"write":"made.txt","content":"hi"}],"say":"好"}`}), nil)
 	at := "/api/residents/" + r
 	w.do("POST", at+"/chat", M{"text": "跑"})
-	if got := w.press(w.asked(r, 1), "always"); str(got, "resolution") != "本次运行均允许" {
+	if got := w.press(w.asked(r, 1), "always"); str(got, "resolution") != "已允许本次运行" {
 		t.Fatal(got)
 	}
 	m := w.asked(r, 2) // the other commands are covered, a file elsewhere is not

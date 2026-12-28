@@ -17,10 +17,20 @@ static void fillWindow(void* window, int r, int g, int b) {
 		@try { [v setValue:@NO forKey:@"drawsBackground"]; } @catch (NSException* e) {}
 	}
 }
+
+// These are read with the first web view. The owner's choice for this app, if there is one, still counts.
+static void typeAsIs(void) {
+	[[NSUserDefaults standardUserDefaults] registerDefaults:@{
+		@"WebAutomaticQuoteSubstitutionEnabled": @NO, @"WebAutomaticDashSubstitutionEnabled": @NO, @"WebAutomaticTextReplacementEnabled": @NO}];
+}
 */
 import "C"
 
 import "github.com/wailsapp/wails/v3/pkg/application"
+
+// macOS turns -- into a dash and straight quotes into curly ones while one
+// types, also in a web view. That breaks every command and every JSON file.
+func init() { C.typeAsIs() }
 
 // fixFrame makes the web view exactly as large as the window. Wails 3.2.0
 // creates it one point larger, which cuts off the top row and shifts the page

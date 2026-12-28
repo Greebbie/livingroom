@@ -32,8 +32,8 @@
     },
     {
       "key": "watch",
-      "label": "Companies or topics to watch",
-      "hint": "Separated by commas; optional",
+      "label": "Watch list",
+      "hint": "Companies or topics, separated by commas; optional",
       "options": [],
       "default": "",
       "required": false

@@ -15,7 +15,7 @@ export function residentPage(v, r, c) {
   return [
     h('div.head', null, face(r.appearance), h('h1', null, r.name),
       h('span.small.grow', { role: 'status' }, r.run && h('i.dot'), r.run ? r.run.step : c.doing({ ...r, limit: '' })),
-      h('button.chipbtn', { title: t`更换模型`, onclick: () => { v.tab = 'settings'; open(v, 'model', c, true); } }, h('span', null, modelText(r.model))),
+      h('button.chipbtn', { title: t`更换模型`, onclick: () => { v.tab = 'settings'; open(v, 'model', c, true); } }, h('span', null, modelText(r.model, true))),
       r.resting ? h('button.quiet', { onclick: () => c.run(() => api.resume(r.id)) }, t`唤醒`) : h('button.quiet', { onclick: () => { v.rest = !v.rest; c.render(); } }, t`休息`),
       s && h('button.quiet', { 'data-act': 'home', onclick: () => shell.on ? native(shell.showFile(s.home), c) : (v.where = !v.where, c.render()) }, t`打开文件夹`),
       h('button.quiet', { onclick: c.close }, t`收起`)),

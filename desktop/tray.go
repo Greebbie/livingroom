@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"runtime"
-	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -31,7 +30,6 @@ var trayWaiting []byte
 // tray is the menu bar item on macOS and the notification icon on Windows.
 type tray struct {
 	s    *shell
-	mu   sync.Mutex
 	item *application.SystemTray
 	lit  *application.SystemTray // macOS only: stands in for item while something waits
 	menu *application.Menu
@@ -90,37 +88,38 @@ func (s *shell) makeTray() {
 	}
 	t.item.SetTooltip(appName)
 	t.item.SetMenu(t.menu)
-	go func() {
-		on, err := s.app.Autostart.IsEnabled()
-		if err != nil {
-			log.Print("autostart: ", err)
-		}
-		t.login.SetChecked(on)
-	}()
 }
 
 // started adds the second item. Wails starts everything made before Run at once,
 // and two menu bar items doing so crash it now and then (v3.2.0, a map without
 // a lock).
 func (t *tray) started() {
+	go func() {
+		on, err := t.s.app.Autostart.IsEnabled()
+		if err != nil {
+			log.Print("autostart: ", err)
+		}
+		application.InvokeAsync(func() { t.login.SetChecked(on) })
+	}()
 	if runtime.GOOS != "darwin" {
 		return
 	}
-	t.mu.Lock()
 	t.lit = t.s.app.SystemTray.New().SetIcon(trayLit).SetMenu(t.menu)
 	t.lit.Hide()
-	t.shown = ""
-	t.mu.Unlock()
 	t.refresh()
 }
 
-// refresh makes the item say what the room says.
+// refresh makes the item say what the room says. Like everything that touches
+// the menu it does so on the main thread: Update frees the native items and makes
+// new ones, and a label set elsewhere at that moment ends the program. A change
+// of language does both.
 func (t *tray) refresh() {
-	if t.item == nil {
-		return
+	if t.item != nil {
+		application.InvokeAsync(t.paint)
 	}
-	t.mu.Lock()
-	defer t.mu.Unlock()
+}
+
+func (t *tray) paint() {
 	st := t.s.current()
 	n, resting := waiting(st), allResting(st) && !anyTimed(st)
 	now := fmt.Sprint(lang.Now(), n, resting, len(st.Residents) > 0)
@@ -198,7 +197,7 @@ func (s *shell) setLogin(on bool) {
 		s.app.Dialog.Error().SetTitle(appName).SetMessage(lang.T("更改失败：") + err.Error()).Show()
 	}
 	if now, err := s.app.Autostart.IsEnabled(); err == nil {
-		s.tray.login.SetChecked(now)
+		application.InvokeAsync(func() { s.tray.login.SetChecked(now) })
 	}
 }
 
