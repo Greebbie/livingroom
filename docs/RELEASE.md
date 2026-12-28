@@ -5,7 +5,7 @@
 1. Change `Version` in `internal/host/host.go` and commit. This is the only place it is written.
 2. Run the checks in [CONTRIBUTING.md](../CONTRIBUTING.md#test).
 3. Build and sign the installers as described below.
-4. Tag: `git tag v0.2.1 && git push origin v0.2.1`.
+4. Tag: `git tag v0.2.2 && git push origin v0.2.2`.
 5. Create a release for the tag with the files from `dist/`, install each on a real computer, then publish it.
 
 | File | For |

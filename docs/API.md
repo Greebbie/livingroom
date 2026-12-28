@@ -104,7 +104,7 @@ No two residents share `species` and `coat`, and no species comes back before al
 | `note` | plain statement, including missed-automation notes; `title` is often `""` | none |
 | `ask` | a question | `opt1`..`opt3`, and/or `answer` with `input: true` |
 | `propose` | an external operation; render `operation` as the operation card | follows the operation state, see below |
-| `permission` | the resident wants to do something its permission setting does not let pass; `title` says what kind of thing, `body` exactly what. The run waits. **token** | the same for every executor: `allow` (once), `always` (this kind of thing until the run ends), `deny`, and `auto`: allows it and changes the resident's setting to Auto-run. `auto` is left out if the setting is that already; show it as a line below the buttons |
+| `permission` | the resident wants to do something its permission setting does not let pass; `title` says what kind of thing, `body` exactly what. The run waits. **token** | the same for every executor: `allow` (once), `always` (this kind of thing until the run ends; its label says which kind, such as `本次运行允许所有命令`), `deny`, and `auto`: allows it and changes the resident's setting to Auto-run. `auto` is left out if the setting is that already; show it as a line below the buttons |
 | `budget` | the month's budget is used up. **token** | `raise` with `input: true` (the new cap in dollars), `wait` |
 | `failure` | a run failed, was interrupted, or ended without the result it was meant to bring | `rerun`, `dismiss` |
 | `user` | what the user said (chat). Always read; shown only on the resident page, never returned by `GET /api/messages` unless `resident` is given | none |
@@ -172,7 +172,7 @@ No two residents share `species` and `coat`, and no species comes back before al
 ```
 
 - An automation has a time or a folder: either `cron`, or `"on": { "folder": "会议记录", "match": "*.md" }` with `cron: ""`. `folder` is absolute, starts with `~`, or is relative to the resident's home. `match` is a glob on the file name, `""` for every file.
-- `cron`: five fields, minute hour day month weekday; lists, ranges, steps and `mon`/`jan` names. `timezone`: an IANA name, or `""` for whatever this machine is set to.
+- `cron`: five fields, minute hour day month weekday; lists, ranges, steps and `mon`/`jan` names. `timezone`: an IANA name, or `""` for whatever this machine is set to. A time that the clock skips runs at the first minute after the gap; one that comes twice runs once.
 - `when_text`: words for the common shapes, otherwise `自定义时间` and the cron text; `“会议记录”有新文件时` for a folder.
 - For a folder: every new file is one run, once it has not changed for 10 seconds; the run is told the path. A file is known by path, size and time, so it runs once, also across restarts. Files that were there before the automation was switched on are left alone. `next_at` is `null` and `missed` means nothing.
 - `missed`: `catch_up` (several missed times are made up for once) | `skip`. Either way a note says so.
@@ -212,7 +212,7 @@ A model endpoint plus its key, usable by any number of residents. The key is nev
 ```json
 {
   "server_time": "2026-12-26T09:00:00+08:00",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "language": "zh",
   "max_residents": 24,
   "mailbox": { "unread": 2, "waiting": 1 },
@@ -226,7 +226,7 @@ A model endpoint plus its key, usable by any number of residents. The key is nev
 ## PATCH /api/settings
 
 ```json
-{ "language": "", "in_use": "zh", "home": "/Users/me/Library/Application Support/LivingRoom", "version": "0.2.1" }
+{ "language": "", "in_use": "zh", "home": "/Users/me/Library/Application Support/LivingRoom", "version": "0.2.2" }
 ```
 
 About the app, not about a resident. `PATCH { "language": "" | "zh" | "en" }` → the same shape; `""` follows the computer (Chinese for `zh-*`, English otherwise). It counts at once: a `state` with the new `language` goes to everybody.

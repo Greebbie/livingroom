@@ -7,7 +7,7 @@
 <p align="center">Just the agent: 8 MB, one <code>.resident</code> file, no IDE or workbench.<br>It moves onto their desktop, runs on schedule,<br>delivers results and waits for their confirmation before any external action you defined.</p>
 
 <p align="center">
-  <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.1"></a>
+  <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.2"></a>
   <a href="#current-status"><img src="docs/images/badge-platforms.svg" height="22" alt="runs on macOS; Windows is a preview"></a>
   <a href="LICENSE"><img src="docs/images/badge-license.svg" height="22" alt="MIT license"></a>
 </p>

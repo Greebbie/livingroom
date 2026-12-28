@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	Version      = "0.2.1"
+	Version      = "0.2.2"
 	MaxResidents = 24
 	maxRuns      = 2 // agent CLIs at the same time; each can take hundreds of MB
 )

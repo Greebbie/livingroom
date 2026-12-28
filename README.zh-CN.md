@@ -7,7 +7,7 @@
 <p align="center">只有 Agent 本身：8 MB，一个 <code>.resident</code> 文件，不需要 IDE 和工作台。<br>Agent 入住对方的桌面，按日程运行，交付成果，执行你定义的外部操作前先等待对方确认。</p>
 
 <p align="center">
-  <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.1"></a>
+  <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.2"></a>
   <a href="#当前状态"><img src="docs/images/badge-platforms.svg" height="22" alt="支持 macOS，Windows 为预览版"></a>
   <a href="LICENSE"><img src="docs/images/badge-license.svg" height="22" alt="MIT 许可"></a>
 </p>

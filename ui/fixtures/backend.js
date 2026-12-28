@@ -61,8 +61,8 @@ export function makeFixture(name, time, params) {
       if (m.kind === 'ask' && key === 'opt1') later(600, () => put({ ...makeProposal(), read_at: null }));
       return { message: m.kind === 'delivery' ? m : decide(m, label), run: m.kind === 'delivery' ? {} : null };
     }],
-    ['GET /settings', () => ({ language: choice, in_use: spoken, home: '/Users/me/Library/Application Support/LivingRoom', version: '0.2.1' })],
-    ['PATCH /settings', (_, b) => { choice = b.language; spoken = choice || 'zh'; on?.state(state()); return { language: choice, in_use: spoken, home: '/Users/me/Library/Application Support/LivingRoom', version: '0.2.1' }; }],
+    ['GET /settings', () => ({ language: choice, in_use: spoken, home: '/Users/me/Library/Application Support/LivingRoom', version: '0.2.2' })],
+    ['PATCH /settings', (_, b) => { choice = b.language; spoken = choice || 'zh'; on?.state(state()); return { language: choice, in_use: spoken, home: '/Users/me/Library/Application Support/LivingRoom', version: '0.2.2' }; }],
     ['GET /options(?:\\?fresh=1)?', () => options],
     ['GET /install', () => ({ install: options.install })],
     ['POST /install', (_, b) => {
