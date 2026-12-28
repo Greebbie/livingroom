@@ -43,7 +43,7 @@ export const modeList = (modes, o, key, redraw, said = {}) => h('div.modes', { r
 // How much a model thinks before it answers: the names the CLIs have, in plain words.
 const EFFORT = { low: '快速', medium: '标准', high: '细致', xhigh: '深入', max: '最深' };
 const effort = e => t(EFFORT[e] || e || '');
-export const modelText = (m, short) => [m.executor_title, m.model || t`默认模型`, !short && effort(m.effort), m.connection_name].filter(Boolean).join(' · ');
+export const modelText = (m, short) => [m.executor_title, m.model || !short && t`默认模型`, !short && effort(m.effort), m.connection_name].filter(Boolean).join(' · ');
 export const modelDraft = m => ({ executor: m.executor, model: m.model, effort: m.effort, connection_id: m.connection_id || '', name: '', base_url: '', api_key: '', prices: priceRows() });
 export const usd = v => '$' + (v > 0 && v < 0.01 ? v.toFixed(4) : v.toFixed(2).replace(/\.00$/, ''));
 // What the owner pays per million tokens, by model. Without an entry the built-in list counts.

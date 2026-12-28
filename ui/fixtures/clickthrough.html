@@ -227,6 +227,14 @@ const tests = {
   },
   async 'rest and wake'() {
     const p = await open('card'); await p.click('休息'); await p.click('明天 8:00', 300); check(p.text().includes('休息至明天 8:00'), 'resting');
+    // The state is read whole in the narrow window, in both languages and beside a model with a name; a long step is cut, and nothing else moves for it.
+    for (const lang of ['zh', 'en']) {
+      const q = await open('card&lang=' + lang), all = e => { const x = q.d.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect().width <= e.getBoundingClientRect().width + .02; }, st = () => q.$('.head [role=status]'), low = () => q.$('.head').offsetHeight, high = low();
+      await q.click(lang === 'en' ? 'Rest' : '休息'); await q.click(lang === 'en' ? 'Tomorrow at 8:00' : '明天 8:00', 300);
+      check(st().textContent === (lang === 'en' ? 'Resting until tomorrow at 8:00' : '休息至明天 8:00') && all(st()) && all(q.$('.head h1')), 'the state is not cut off: ' + st().textContent);
+      for (const x of lang === 'en' ? ['Waiting for confirmation', 'Runs tomorrow at 8:00'] : ['等待确认', '明天 8:00 运行']) { st().textContent = x; check(all(st()), x); }
+      st().textContent = 'Reading the third source of the day, '.repeat(4); check(!all(st()) && all(q.$('.head h1')) && low() === high && q.$('.head').scrollWidth <= 576, 'a long step gives way, not the name or the buttons'); q.done();
+    }
     await p.click('唤醒', 300); check(!!p.btn('休息'), 'awake'); p.done();
   },
   async 'connection lost and back'() {
