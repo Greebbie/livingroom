@@ -227,7 +227,7 @@ const robots = (id, day, body, o) => msg('m_r' + id, 'yan', 'delivery', `12 月 
   actions: [{ ...act('b1', '查看全文', 'primary'), open: true }, act('b2', '仅看与我们相关的')], created_at: at(8, 6, day), ...o });
 const mornings = [robots('t', 0, '今日重点：谐波减速器报价下调约 10%，给月亮齿轮厂的报价可重新核算。另外两件：一家同行公布了装配节拍数据；协作机器人新标准开始征求意见。'),
   robots('y', -1, '今日重点：伺服电机交期延长至八周，月亮齿轮厂的备件需提前下单。另外两件：行业协会发布年度出货量；一家同行在苏州设立服务中心。', { read_at: at(8, 40, -1), section: 'earlier' })];
-const mornRuns = [run('u_1', 'automation', '每日简报', 'done', at(8), at(8, 6)), { ...run('u_0', 'automation', '每日简报', 'done', at(8, 0, -1), at(8, 5, -1)), cost: { usd: .38, estimated: true, tokens_in: 46800, tokens_out: 1900, tokens_cached: 28000 } }];
+const mornRuns = [{ ...run('u_1', 'automation', '每日简报', 'done', at(8), at(8, 6)), cost: { usd: .06, estimated: true, tokens_in: 51200, tokens_out: 2100, tokens_cached: 30000 } }, { ...run('u_0', 'automation', '每日简报', 'done', at(8, 0, -1), at(8, 7, -1)), cost: { usd: .05, estimated: true, tokens_in: 46800, tokens_out: 1900, tokens_cached: 28000 } }];
 
 const emptied = run('u_e', 'schedule', '每日简报', 'empty', at(8), at(8, 1), 'Failed to create the process');
 export const DETAIL = detail, BLANK = blank, MINUTED = minuted, EMPTIED = emptied, MORNINGS = mornRuns, DOCS = { d_1: BRIEF, d_0: BRIEF.replaceAll('26 日', '25 日'), d_t: BRIEF, d_m: '# 项目会 · 2026-12-26\n' };
