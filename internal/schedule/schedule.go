@@ -182,6 +182,32 @@ func (s Spec) onDay(d time.Time) bool {
 	return dom || dow // as every cron does when both are restricted
 }
 
+// at is a moment by the clock on the wall. A time that the clock skips is the
+// first minute after the gap; one that comes twice is the first of the two.
+func at(y int, mo time.Month, d, h, m int, loc *time.Location) time.Time {
+	t := time.Date(y, mo, d, h, m, 0, 0, loc)
+	wall := func(t time.Time) time.Time {
+		y, mo, d := t.Date()
+		return time.Date(y, mo, d, t.Hour(), t.Minute(), 0, 0, time.UTC)
+	}
+	want := time.Date(y, mo, d, h, m, 0, 0, time.UTC)
+	start, end := t.ZoneBounds()
+	switch got := wall(t); {
+	case got.After(want):
+		return start
+	case got.Before(want):
+		return end
+	}
+	if !start.IsZero() { // still the hour before it was set back?
+		_, now := t.Zone()
+		_, was := start.Add(-time.Second).Zone()
+		if first := t.Add(time.Duration(now-was) * time.Second); first.Before(start) && wall(first).Equal(want) {
+			return first
+		}
+	}
+	return t
+}
+
 // On returns the slots of t's calendar day in t's zone.
 func (s Spec) On(t time.Time) (out []Slot) {
 	y, mo, d := t.Date()
@@ -190,7 +216,11 @@ func (s Spec) On(t time.Time) (out []Slot) {
 	}
 	for _, h := range s.hour {
 		for _, m := range s.min {
-			out = append(out, Slot{fmt.Sprintf("%04d-%02d-%02d %02d:%02d", y, mo, d, h, m), time.Date(y, mo, d, h, m, 0, 0, t.Location())})
+			sl := Slot{fmt.Sprintf("%04d-%02d-%02d %02d:%02d", y, mo, d, h, m), at(y, mo, d, h, m, t.Location())}
+			if n := len(out); n > 0 && !out[n-1].At.Before(sl.At) {
+				out = out[:n-1] // several times the clock skips are one round
+			}
+			out = append(out, sl)
 		}
 	}
 	return out
@@ -215,9 +245,15 @@ func (s Spec) Between(from, to time.Time, keep int) (out []Slot, dropped int) {
 	if lim := to.AddDate(0, 0, -400); from.Before(lim) {
 		from = lim
 	}
-	for day := from; ; day = day.AddDate(0, 0, 1) {
+	// Midnight can fall in a clock change and normalize to the previous day.
+	y, mo, d := from.Date()
+	for day := time.Date(y, mo, d, 12, 0, 0, 0, from.Location()); ; day = day.AddDate(0, 0, 1) {
 		y, mo, d := day.Date()
 		if time.Date(y, mo, d, 0, 0, 0, 0, day.Location()).After(to) {
+			if extra := len(out) - keep; extra > 0 {
+				dropped += extra
+				out = out[extra:]
+			}
 			return out, dropped
 		}
 		for _, sl := range s.On(day) {

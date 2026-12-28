@@ -1,6 +1,8 @@
 package schedule
 
 import (
+	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -67,5 +69,65 @@ func TestDaylightSaving(t *testing.T) {
 	}
 	if _, err := Zone("Mars/Base", loc); err == nil {
 		t.Fatal("unknown zone accepted")
+	}
+}
+
+func TestBetweenAcrossMidnightTransition(t *testing.T) {
+	loc, err := Zone("America/Santiago", time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := time.Date(2026, 9, 5, 0, 0, 0, 0, loc)
+	s, _ := Parse("0 9 * * *")
+	got, _ := s.Between(from, from.AddDate(0, 0, 3), 10)
+	if len(got) != 3 {
+		t.Fatal(got)
+	}
+}
+
+func TestTheClockIsChanged(t *testing.T) {
+	loc, err := Zone("America/New_York", time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		cron     string
+		mo, d    int
+		want     []string // in UTC
+		firstKey string
+	}{
+		{"30 2 * * *", 3, 8, []string{"07:00"}, "02:30"},  // skipped: at 3:00, the next minute there is
+		{"0 2,3 * * *", 3, 8, []string{"07:00"}, "03:00"}, // both at 3:00: one round
+		{"*/30 1-3 * * *", 3, 8, []string{"06:00", "06:30", "07:00", "07:30"}, "01:00"},
+		{"30 1 * * *", 11, 1, []string{"05:30"}, "01:30"}, // twice: the first
+		{"0 3 * * *", 11, 1, []string{"08:00"}, "03:00"},
+	} {
+		s, _ := Parse(c.cron)
+		day := time.Date(2026, time.Month(c.mo), c.d, 12, 0, 0, 0, loc)
+		var got []string
+		all := s.On(day)
+		for _, sl := range all {
+			got = append(got, sl.At.UTC().Format("15:04"))
+		}
+		if !slices.Equal(got, c.want) || !strings.HasSuffix(all[0].Key, c.firstKey) {
+			t.Errorf("%s: %v %v, want %v", c.cron, got, all, c.want)
+		}
+		// Every round comes once, also when they are taken one by one.
+		n, from := 0, time.Date(2026, time.Month(c.mo), c.d, 0, 0, 0, 0, loc)
+		for x, ok := s.Next(from); ok && x.At.Before(from.AddDate(0, 0, 1)); x, ok = s.Next(x.At) {
+			n++
+		}
+		if n != len(c.want) {
+			t.Errorf("%s: %d rounds one by one", c.cron, n)
+		}
+	}
+}
+
+func TestBetweenKeepsExactCount(t *testing.T) {
+	s, _ := Parse("* * * * *")
+	from := time.Date(2026, 12, 26, 8, 0, 0, 0, time.UTC)
+	got, dropped := s.Between(from, from.Add(11*time.Minute), 10)
+	if len(got) != 10 || dropped != 1 || got[0].Key != "2026-12-26 08:02" {
+		t.Fatal(got, dropped)
 	}
 }
