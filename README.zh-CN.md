@@ -7,7 +7,7 @@
 <p align="center">发一个 <code>.resident</code> 文件，而不是一份安装教程。<br>对方双击打开，Agent 便入住桌面：按日程运行，交付成果，执行你定义的外部操作前先等待对方确认。</p>
 
 <p align="center">
-  <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.0"></a>
+  <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.1"></a>
   <a href="#当前状态"><img src="docs/images/badge-platforms.svg" height="22" alt="支持 macOS，Windows 为预览版"></a>
   <a href="LICENSE"><img src="docs/images/badge-license.svg" height="22" alt="MIT 许可"></a>
 </p>
@@ -128,7 +128,7 @@ LivingRoom 不负责制作 Agent，只负责让你做好的那个在对方桌面
 
 这是早期版本，界面支持中文和英文。已知限制如下：
 
-- 已测试的平台为搭载 Apple 芯片的 macOS。Windows 为预览版，安装包从未在真实的电脑上打开过；Intel Mac 的安装包同样未经试用。
+- 已测试的平台为搭载 Apple 芯片的 macOS。Windows 为预览版：安装、入住和批准已在一台 Windows 11 电脑上试过，但尚无居民在其上完成过一次运行（[已验证的项目](docs/TESTING-WINDOWS.md)，英文）。Intel Mac 的安装包未经试用。
 - macOS 安装包已签名并通过 Apple 公证。Windows 安装包尚未签名，首次运行时 Windows 会显示警告。
 - 居民以你的身份运行，LivingRoom 不另设沙箱。默认情况下，居民可修改自己文件夹和成果位置中的文件，运行命令或操作其他位置前会在信箱中等待批准；Codex 中的只读命令可能不经询问直接执行。选择“自动运行”或“完全授权”后，运行命令不再询问。`.resident` 文件无法证明制作者身份，请仅让来源可信的 Agent 入住。
 - macOS 上的系统通知尚未确认可用，目前请以居民头顶的红点和菜单栏图标为准。
@@ -139,7 +139,7 @@ LivingRoom 不负责制作 Agent，只负责让你做好的那个在对方桌面
 - 自动更新
 - 在 macOS 上确认系统通知可用
 - 经过签名的 Windows 安装包
-- 在真机上验证 Windows 和 Intel Mac
+- 在 Windows 上完成一次运行，并在 Intel Mac 上测试
 
 ## 从源码构建
 

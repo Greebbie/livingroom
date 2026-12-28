@@ -5,7 +5,7 @@
 1. Change `Version` in `internal/host/host.go` and commit. This is the only place it is written.
 2. Run the checks in [CONTRIBUTING.md](../CONTRIBUTING.md#test).
 3. Build and sign the installers as described below.
-4. Tag: `git tag v0.2.0 && git push origin v0.2.0`.
+4. Tag: `git tag v0.2.1 && git push origin v0.2.1`.
 5. Create a release for the tag with the files from `dist/`, install each on a real computer, then publish it.
 
 | File | For |
@@ -71,4 +71,4 @@ Add these under Settings › Secrets and variables › Actions. Without `MACOS_C
 
 The installer is not signed, and SmartScreen shows a warning: More info › Run anyway. Signing needs a code signing certificate or Azure's signing service, for three files: `LivingRoom.exe` before it is packed, the uninstaller (`!uninstfinalize` in NSIS) and the installer.
 
-The installer has not been run on a real Windows computer. `scripts/smoke-windows.ps1`, part of `release.yml`, installs it on a GitHub machine, opens a `.resident`, takes a screenshot and uninstalls it. The tray, dragging, file dialogs and start at login have to be tried by hand.
+[TESTING-WINDOWS.md](TESTING-WINDOWS.md) lists what has been tried on a real PC and what to try before a release. `scripts/smoke-windows.ps1`, part of `release.yml`, installs it on a GitHub machine, opens a `.resident`, takes a screenshot and uninstalls it.

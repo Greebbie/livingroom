@@ -7,7 +7,7 @@
 <p align="center">Send one <code>.resident</code> file, not a setup guide.<br>They double-click it and the agent moves onto their desktop: it runs on schedule,<br>delivers results and waits for their confirmation before any external action you defined.</p>
 
 <p align="center">
-  <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.0"></a>
+  <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.1"></a>
   <a href="#current-status"><img src="docs/images/badge-platforms.svg" height="22" alt="runs on macOS; Windows is a preview"></a>
   <a href="LICENSE"><img src="docs/images/badge-license.svg" height="22" alt="MIT license"></a>
 </p>
@@ -128,7 +128,7 @@ What has not been tested:
 
 This is an early release. The interface is in English and Chinese.
 
-- macOS on Apple silicon is the tested platform. Windows is a preview: its installer has never been opened on a real PC. The Intel Mac installer has not been tried either.
+- macOS on Apple silicon is the tested platform. Windows is a preview: installing, moving in and approvals have been tried on one Windows 11 PC, but no resident has completed a run there yet ([what has been checked](docs/TESTING-WINDOWS.md)). The Intel Mac installer has not been tried either.
 - The macOS installers are signed and notarized by Apple. The Windows installer is not signed, so Windows shows a warning the first time you run it.
 - Residents run under your user account, without a sandbox of LivingRoom's own. By default they may edit files in their own folder and the results folder; a command or anything outside those folders waits for approval in the inbox. Commands that only read may run without asking in Codex. Under Auto-run or Full access, commands run without asking. A `.resident` file does not prove who made it: only move in agents from people you trust.
 - System notifications on macOS are not confirmed to work yet. A red dot on the resident and the menu bar icon show what is new.
@@ -139,7 +139,7 @@ This is an early release. The interface is in English and Chinese.
 - Automatic updates
 - System notifications confirmed on macOS
 - A signed Windows installer
-- Windows and Intel Macs, tested on real machines
+- A completed run on Windows, and a test on an Intel Mac
 
 ## Build from source
 

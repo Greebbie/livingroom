@@ -42,7 +42,7 @@ GOOS=windows GOARCH=amd64 go build ./...
 go run ./tools/page test        # clicks through the pages; needs Chrome
 ```
 
-No test talks to a real model. If you changed how something looks, run `scripts/shots.sh` too: it takes the pictures in the README again (Chrome and ffmpeg).
+No test talks to a real model. What has to be tried on a Windows PC is in [docs/TESTING-WINDOWS.md](docs/TESTING-WINDOWS.md). If you changed how something looks, run `scripts/shots.sh` too: it takes the pictures in the README again (Chrome and ffmpeg).
 
 ## Rules that matter
 
