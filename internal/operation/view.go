@@ -104,7 +104,7 @@ func Settled(o *store.Operation) bool {
 }
 
 func retryLabel(o *store.Operation, fz *frozen) string {
-	if o.HandledAt != nil {
+	if o.HandledAt != nil || fz.changed {
 		return ""
 	}
 	switch o.State {
@@ -160,7 +160,10 @@ func summary(o *store.Operation, fz *frozen) string {
 		for i, f := range o.Followups {
 			switch f.State {
 			case Failed, NeedsHuman:
-				t := fz.Action.Followups[i].FailedText
+				t := ""
+				if !fz.changed {
+					t = fz.Action.Followups[i].FailedText
+				}
 				if t == "" {
 					t = lang.Sprintf("“%s”未完成", f.Title)
 				}

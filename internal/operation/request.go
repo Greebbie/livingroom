@@ -261,7 +261,7 @@ func parseLook(spec *pack.ResultSpec, body []byte, v vars) (found, *store.Result
 	d := json.NewDecoder(bytes.NewReader(body))
 	d.UseNumber()
 	var doc any
-	if d.Decode(&doc) != nil {
+	if d.Decode(&doc) != nil || d.Decode(new(any)) != io.EOF {
 		return unclear, nil, lang.T(odd)
 	}
 	if spec.Items != "" {

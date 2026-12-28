@@ -94,6 +94,7 @@ func (e *Engine) Wait() { e.wg.Wait() }
 
 // frozen is everything a submission depends on. It is fixed at proposal time.
 type frozen struct {
+	changed bool              // the stored definition no longer matches its hash
 	Action  pack.Action       `json:"action"`
 	Content map[string]string `json:"content"`
 	Vars    map[string]string `json:"vars"` // conn.base, op_id, …
@@ -190,6 +191,10 @@ func (f *frozen) vars(key string) vars {
 }
 
 func thaw(o *store.Operation) (*frozen, error) {
+	if hash(o.Frozen) != o.Hash {
+		// Keep the record readable without trusting its templates or labels.
+		return &frozen{changed: true}, nil
+	}
 	var f frozen
 	return &f, json.Unmarshal([]byte(o.Frozen), &f)
 }
@@ -313,7 +318,7 @@ func (e *Engine) Retry(id string) (*store.Operation, error) {
 			return false, nil
 		}
 		fz, err := thaw(o)
-		if err != nil {
+		if err != nil || fz.changed {
 			return false, err
 		}
 		switch o.State {
@@ -321,7 +326,10 @@ func (e *Engine) Retry(id string) (*store.Operation, error) {
 			o.Round = 0
 			switch {
 			case fz.Action.Verify != nil && o.Attempts > 0:
-				o.Outcome = string(unknown)
+				// A recheck must not forget a successful submission.
+				if o.Outcome != string(accepted) {
+					o.Outcome = string(unknown)
+				}
 				e.mark(o, Verifying, "")
 			case o.Attempts == 0 || o.Outcome == string(rejected):
 				e.mark(o, Confirmed, "") // it certainly did not go through
@@ -458,6 +466,22 @@ func (e *Engine) advance(o *store.Operation) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	// Verification and followups can send requests too, including on restart.
+	if fz.changed {
+		why := lang.T("内容与确认时不一致，已停止后续操作")
+		if o.State == Succeeded {
+			for i := range o.Followups {
+				f := &o.Followups[i]
+				if f.State == Running || f.State == Pending {
+					f.State, f.Reason = NeedsHuman, why
+				}
+			}
+			defer e.settled(o.RunID)
+		} else {
+			e.mark(o, NeedsHuman, why)
+		}
+		return false, e.save(o)
+	}
 	key := ""
 	if name := fz.Action.Service; name != "" {
 		now := ""
@@ -491,10 +515,6 @@ func (e *Engine) advance(o *store.Operation) (bool, error) {
 }
 
 func (e *Engine) submit(o *store.Operation, fz *frozen, v vars) error {
-	if hash(o.Frozen) != o.Hash {
-		e.mark(o, NeedsHuman, lang.T("内容与确认时不一致，未提交"))
-		return e.save(o)
-	}
 	o.Attempts++
 	o.Round++
 	o.Outcome = string(unknown)

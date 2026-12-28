@@ -3,6 +3,7 @@ package operation
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -180,5 +181,91 @@ func TestResultSentenceIsInOneLanguage(t *testing.T) {
 	fz.Action.Done = "工单 {{result.id}} 建好了"
 	if s := summary(o, fz); s != "工单 T-1 建好了。" {
 		t.Error(s)
+	}
+}
+
+func TestVerifyRejectsTrailingData(t *testing.T) {
+	if state, _, _ := parseLook(&pack.ResultSpec{}, []byte(`[] {"id":123}`), vars{}); state != unclear {
+		t.Fatal(state)
+	}
+}
+
+type replyEmpty struct{ gets, posts int }
+
+func (s *replyEmpty) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Method == "GET" {
+		s.gets++
+	} else {
+		s.posts++
+	}
+	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("[]"))}, nil
+}
+
+func TestRecheckAfterSuccessCannotResubmit(t *testing.T) {
+	a := action("")
+	a.Verify = &pack.Step{HTTP: &pack.HTTPStep{Method: "GET", URL: "{{conn.base}}/lookup"}, Result: &pack.ResultSpec{ID: "id"}}
+	e, _, o := rig(t, a, nil, "http://example.invalid")
+	s := &replyEmpty{}
+	e.client.Transport = s
+	if _, err := e.Confirm(o.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := settle(t, e, o.ID); got.State != NeedsHuman {
+		t.Fatal(got.State)
+	}
+	if _, err := e.Retry(o.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := settle(t, e, o.ID); got.State != NeedsHuman || s.posts != 1 || s.gets != 2 {
+		t.Fatal(got.State, s)
+	}
+}
+
+func TestRecoveryChecksHashBeforeVerification(t *testing.T) {
+	a := action("")
+	a.Verify = &pack.Step{HTTP: &pack.HTTPStep{Method: "GET", URL: "{{conn.base}}/lookup"}, Result: &pack.ResultSpec{ID: "id"}}
+	e, st, o := rig(t, a, nil, "http://example.invalid")
+	s := &replyEmpty{}
+	e.client.Transport = s
+	if err := st.Do(func(tx *store.Tx) error {
+		_, err := tx.Exec(`UPDATE operations SET state=?, frozen=replace(frozen,'/lookup','/changed')`, Submitting)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Recover(); err != nil {
+		t.Fatal(err)
+	}
+	if got := settle(t, e, o.ID); got.State != NeedsHuman || s.gets+s.posts != 0 {
+		t.Fatal(got.State, s)
+	}
+}
+
+func TestRecoveryWithChangedFollowups(t *testing.T) {
+	a := action("")
+	a.Followups = []pack.Followup{{Name: "link", Title: "Link", HTTP: &pack.HTTPStep{Method: "POST", URL: "{{conn.base}}/link"}}}
+	e, st, o := rig(t, a, nil, "http://example.invalid")
+	s := &replyEmpty{}
+	e.client.Transport = s
+	a.Followups = nil
+	changed, err := Build(a, nil, map[string]string{"conn.base": "http://example.invalid"}, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Do(func(tx *store.Tx) error {
+		_, err := tx.Exec(`UPDATE operations SET state=?,frozen=?`, Succeeded, changed.Frozen)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Recover(); err != nil {
+		t.Fatal(err)
+	}
+	got := settle(t, e, o.ID)
+	if got.State != Succeeded || s.posts != 0 || got.Followups[0].State != NeedsHuman {
+		t.Fatal(got.State, s)
+	}
+	if v, err := Show(got); err != nil || v.CanRetry {
+		t.Fatal(v, err)
 	}
 }
