@@ -46,7 +46,7 @@ const SHOTS = {
   async social() {
     const owl = draw(resident(LOOKS.mi), 'front');
     all.className = 'social';
-    all.innerHTML = `<header><svg width="92" height="92" viewBox="-32.5 -60.5 65 65">${owl}</svg><div><h1>LivingRoom</h1><p>Hand an agent to someone who doesn't code.</p></div></header>`;
+    all.innerHTML = `<header><svg width="92" height="92" viewBox="-32.5 -60.5 65 65">${owl}</svg><div><h1>LivingRoom</h1><p>You send a finished agent. They double-click it.</p></div></header>`;
     const p = await load('shelf', ROOM); p.$('.tab').click(); await run(1200);
   },
   async mark() {

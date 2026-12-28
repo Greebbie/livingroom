@@ -2,9 +2,9 @@
 
 <h1 align="center">LivingRoom</h1>
 
-<h3 align="center">Hand an agent to someone who doesn't code.</h3>
+<h3 align="center">You send a finished agent. They double-click it.</h3>
 
-<p align="center">Send one <code>.resident</code> file, not a setup guide.<br>They double-click it and the agent moves onto their desktop: it runs on schedule,<br>delivers results and waits for their confirmation before any external action you defined.</p>
+<p align="center">Just the agent: 8 MB, one <code>.resident</code> file, no IDE or workbench.<br>It moves onto their desktop, runs on schedule,<br>delivers results and waits for their confirmation before any external action you defined.</p>
 
 <p align="center">
   <a href="../../releases"><img src="docs/images/badge-version.svg" height="22" alt="version 0.2.1"></a>
