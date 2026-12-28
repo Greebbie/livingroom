@@ -126,12 +126,11 @@ What has not been tested:
 
 ## Current status
 
-This is an early release. The interface is in English and Chinese.
+An early release, in English and Chinese.
 
-- macOS on Apple silicon is the tested platform. Windows is a preview: installing, moving in and approvals have been tried on one Windows 11 PC, but no resident has completed a run there yet ([what has been checked](docs/TESTING-WINDOWS.md)). The Intel Mac installer has not been tried either.
-- The macOS installers are signed and notarized by Apple. The Windows installer is not signed, so Windows shows a warning the first time you run it.
-- Residents run under your user account, without a sandbox of LivingRoom's own. By default they may edit files in their own folder and the results folder; a command or anything outside those folders waits for approval in the inbox. Commands that only read may run without asking in Codex. Under Auto-run or Full access, commands run without asking. A `.resident` file does not prove who made it: only move in agents from people you trust.
-- System notifications on macOS are not confirmed to work yet. A red dot on the resident and the menu bar icon show what is new.
+- Tested on macOS with Apple silicon. Windows is a preview ([what has been checked](docs/TESTING-WINDOWS.md)), and the Intel Mac build is untested.
+- The macOS installers are signed and notarized. The Windows installer is not signed yet.
+- Residents run under your user account, with no sandbox of LivingRoom's own. Only move in agents from people you trust.
 
 ## Roadmap
 
