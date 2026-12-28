@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/Greebbie/livingroom/internal/lang"
@@ -164,7 +165,8 @@ func (t *codexTalk) line(b []byte, s *stream) {
 				Path string `json:"path"`
 				Diff string `json:"diff"`
 				Kind struct {
-					Move string `json:"move_path"`
+					Move     string `json:"move_path"`
+					MovePath string `json:"movePath"`
 				} `json:"kind"`
 			} `json:"changes"`
 		} `json:"item"`
@@ -190,6 +192,7 @@ func (t *codexTalk) line(b []byte, s *stream) {
 		Network   json.RawMessage `json:"networkApprovalContext"`
 		Meta      struct {
 			Kind string `json:"codex_approval_kind"`
+			Tool string `json:"tool_name"`
 		} `json:"_meta"`
 		Command     string          `json:"command"`
 		Cwd         string          `json:"cwd"`
@@ -198,7 +201,7 @@ func (t *codexTalk) line(b []byte, s *stream) {
 		ServerName  string          `json:"serverName"`
 		Permissions json.RawMessage `json:"permissions"`
 	}
-	json.Unmarshal(ev.Params, &p)
+	paramsErr := json.Unmarshal(ev.Params, &p)
 	switch ev.Method {
 	case "item/started", "item/completed":
 		switch p.Item.Type {
@@ -214,14 +217,22 @@ func (t *codexTalk) line(b []byte, s *stream) {
 		case "mcpToolCall":
 			s.step(lang.T("正在使用 ") + clip(p.Item.Server, 40))
 		case "fileChange":
+			if paramsErr != nil {
+				// A partial update must not leave an earlier file list in force.
+				delete(t.files, p.Item.ID)
+				t.diffs[p.Item.ID] = string(ev.Params)
+				return
+			}
 			var paths []string
 			diff := ""
 			for _, c := range p.Item.Changes {
 				paths = append(paths, c.Path)
 				name := c.Path
-				if c.Kind.Move != "" {
-					paths = append(paths, c.Kind.Move)
-					name += " → " + c.Kind.Move
+				for _, dest := range []string{c.Kind.Move, c.Kind.MovePath} {
+					if dest != "" {
+						paths = append(paths, dest)
+						name += " → " + dest
+					}
 				}
 				diff += name + "\n" + c.Diff + "\n"
 			}
@@ -260,24 +271,36 @@ func (t *codexTalk) line(b []byte, s *stream) {
 		s.hangUp()
 	case "item/commandExecution/requestApproval":
 		detail, act := p.Command, Command
-		if p.Command == "" { // about the network, or something newer than this
-			act, detail = Unclear, strings.TrimSpace(string(p.Network))
+		network := ""
+		if string(p.Network) != "null" {
+			network = string(p.Network)
+		}
+		key := toml([]string{p.Command, p.Cwd, network})
+		if paramsErr != nil {
+			act, key, detail = Unclear, string(ev.Params), excerpt(string(ev.Params), 1200)
+		} else if p.Command == "" || network != "" { // about the network, or something newer than this
+			act, detail = Unclear, strings.TrimSpace(p.Command+"\n"+network)
 		}
 		if p.Reason != "" {
 			detail += lang.T("\n\n理由：") + p.Reason
 		}
-		t.ask(s, ev.ID, Request{Tool: "command", Title: lang.T("运行命令"), Detail: detail, Key: toml([]string{p.Command, p.Cwd}), Act: act}, decision)
+		t.ask(s, ev.ID, Request{Tool: "command", Title: lang.T("运行命令"), Detail: detail, Key: key, Act: act}, decision)
 	case "item/fileChange/requestApproval":
 		paths := t.files[p.ItemID]
 		act := Edit
+		key := toml([]string{t.diffs[p.ItemID], p.GrantRoot})
+		detail := t.diffs[p.ItemID] + "\n" + p.Reason
 		if p.GrantRoot != "" { // more than this one change
-			act = Unclear
+			act, detail = Unclear, p.GrantRoot+"\n"+detail
+		}
+		if paramsErr != nil || len(paths) == 0 {
+			act, key = Unclear, string(ev.Params)
 		}
 		title := lang.T("修改文件")
 		if len(paths) == 1 {
 			title = lang.T("写入 ") + base(paths[0])
 		}
-		t.ask(s, ev.ID, Request{Tool: "file", Title: title, Detail: excerpt(t.diffs[p.ItemID]+"\n"+p.Reason, 1200), Key: t.diffs[p.ItemID], Act: act, Paths: paths}, decision)
+		t.ask(s, ev.ID, Request{Tool: "file", Title: title, Detail: excerpt(detail, 1200), Key: key, Act: act, Paths: paths}, decision)
 	case "item/permissions/requestApproval":
 		t.ask(s, ev.ID, Request{Tool: "permissions", Title: lang.T("扩大访问范围"), Detail: excerpt(p.Reason+"\n"+string(p.Permissions), 1200), Key: string(p.Permissions)}, func(a Answer) any {
 			if a.Allow {
@@ -287,10 +310,10 @@ func (t *codexTalk) line(b []byte, s *stream) {
 		})
 	case "mcpServer/elicitation/request":
 		act := Unclear // a form a tool wants filled in
-		if p.Meta.Kind == "mcp_tool_call" {
+		if paramsErr == nil && p.Meta.Kind == "mcp_tool_call" && p.ServerName != "" && p.Meta.Tool != "" {
 			act = Use
 		}
-		t.ask(s, ev.ID, Request{Act: act, Tool: "mcp " + p.ServerName, Title: lang.T("使用工具 ") + clip(p.ServerName, 40), Detail: excerpt(p.Message, 1200), Key: string(ev.Params)}, func(a Answer) any {
+		t.ask(s, ev.ID, Request{Act: act, Tool: "mcp " + toml([]string{p.ServerName, p.Meta.Tool}), Title: lang.T("使用工具 ") + clip(p.ServerName, 40), Detail: excerpt(p.Message, 1200), Key: string(ev.Params)}, func(a Answer) any {
 			if a.Allow {
 				return map[string]any{"action": "accept", "content": map[string]any{}}
 			}
@@ -325,15 +348,28 @@ func (t *codexTalk) ask(s *stream, id json.RawMessage, q Request, result func(An
 func inOutbox(dir string, paths []string) bool {
 	box := filepath.Join(real(dir), "outbox")
 	for _, p := range paths {
-		if !filepath.IsAbs(p) {
-			p = filepath.Join(dir, p)
-		}
-		rel, err := filepath.Rel(box, real(p))
+		rel, err := filepath.Rel(box, target(dir, p))
 		if err != nil || rel == "." || !filepath.IsLocal(rel) {
 			return false
 		}
 	}
 	return len(paths) > 0
+}
+
+// target is where p really leads, seen from home, or "" if that is not certain.
+// It must not be cleaned before: .. after a link leads somewhere else than it
+// looks. The forms of the other system count too, as engines translate them.
+func target(home, p string) string {
+	if p == "" || home == "" || slices.Contains(strings.Split(strings.ReplaceAll(p, `\`, "/"), "/"), "..") {
+		return ""
+	}
+	if !filepath.IsAbs(p) {
+		if strings.ContainsRune(`~/\`, rune(p[0])) || len(p) > 1 && p[1] == ':' {
+			return ""
+		}
+		p = filepath.Join(home, p)
+	}
+	return real(p)
 }
 
 // real follows the links in p, as far as it exists.
@@ -342,11 +378,14 @@ func real(p string) string {
 	if r, err := filepath.EvalSymlinks(p); err == nil {
 		return r
 	}
-	if st, err := os.Lstat(p); err == nil && st.Mode()&os.ModeSymlink != 0 {
-		return "" // leads nowhere yet; writing to it would
+	if st, err := os.Lstat(p); err == nil && st.Mode()&os.ModeSymlink != 0 || err != nil && !os.IsNotExist(err) {
+		return "" // leads nowhere yet, and writing to it would; or nobody can tell
 	}
 	if d := filepath.Dir(p); d != p {
-		return filepath.Join(real(d), filepath.Base(p))
+		if parent := real(d); parent != "" {
+			return filepath.Join(parent, filepath.Base(p))
+		}
+		return ""
 	}
 	return p
 }

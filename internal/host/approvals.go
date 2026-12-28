@@ -57,7 +57,9 @@ func (h *Host) lets(tx *store.Tx, id string, a *active, q executor.Request) (boo
 		return false, nil, err
 	}
 	home := h.dir(id)
-	return executor.Allowed(r.Permission, q, home, r.DeliveryDir) || a.allows(executor.Scope(q, home, r.DeliveryDir)), r, nil
+	// A later grant for the kind does not undo a specific refusal.
+	allowed := executor.Allowed(r.Permission, q, home, r.DeliveryDir)
+	return allowed || !a.refuses(q.Tool+"\n"+q.Key) && a.allows(executor.Scope(q, home, r.DeliveryDir)), r, nil
 }
 
 // ask is told of every request of a running CLI. Most are answered by the
@@ -95,7 +97,7 @@ func (h *Host) ask(ctx context.Context, r *store.Resident, run *store.Run, a *ac
 				return nil
 			}
 		}
-		m.Actions = buttons(now.Permission)
+		m.Actions = buttons(now.Permission, executor.Scope(q, h.dir(r.ID), now.DeliveryDir))
 		if _, err := tx.AddMessage(m); err != nil {
 			return err
 		}
@@ -152,11 +154,27 @@ func (h *Host) ask(ctx context.Context, r *store.Resident, run *store.Run, a *ac
 	return executor.Answer{}, ctx.Err()
 }
 
-// buttons are the same for every engine. The last one changes the setting, which
-// is why it is not offered to a resident that has it already.
-func buttons(mode string) []store.MessageAction {
+// buttons are the same for every engine. The second says what it covers, see
+// executor.Scope. The last one changes the setting, which is why it is not
+// offered to a resident that has it already.
+func buttons(mode, scope string) []store.MessageAction {
+	kind, _, more := strings.Cut(scope, "\n")
+	tool, _, _ := strings.Cut(kind, " ")
+	always := "本次运行允许此请求"
+	switch executor.Act(tool) {
+	case executor.Command:
+		always = "本次运行允许所有命令"
+	case executor.Web:
+		always = "本次运行允许所有网页"
+	case executor.Use:
+		always = "本次运行允许此工具"
+	case executor.Edit, executor.Read:
+		if always = "本次运行允许此文件"; !more {
+			always = "本次运行允许修改文件"
+		}
+	}
 	out := []store.MessageAction{{Key: "allow", Label: lang.T("允许一次"), Style: "primary"},
-		{Key: "always", Label: lang.T("本次运行均允许"), Style: "secondary"}, {Key: "deny", Label: lang.T("拒绝"), Style: "secondary"}}
+		{Key: "always", Label: lang.T(always), Style: "secondary"}, {Key: "deny", Label: lang.T("拒绝"), Style: "secondary"}}
 	if !executor.Looser(mode) {
 		out = append(out, store.MessageAction{Key: "auto", Label: lang.T("改为自动运行"), Style: "text"})
 	}

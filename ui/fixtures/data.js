@@ -78,7 +78,7 @@ const ask = o => msg('m_ask', 'mi', 'ask', '是否为月亮齿轮厂创建工单
   section: 'waiting', needs_you: true, created_at: at(9, 2), ...o,
 });
 const permission = o => msg('m_perm', 'yan', 'permission', '运行命令', 'curl -s https://example.com/price.csv | head -20', {
-  actions: [act('allow', '允许一次', 'primary'), act('always', '本次运行均允许'), act('deny', '拒绝'), act('auto', '改为自动运行', 'text')], section: 'waiting', needs_you: true, created_at: at(9, 40), ...o });
+  actions: [act('allow', '允许一次', 'primary'), act('always', '本次运行允许所有命令'), act('deny', '拒绝'), act('auto', '改为自动运行', 'text')], section: 'waiting', needs_you: true, created_at: at(9, 40), ...o });
 const overBudget = msg('m_budget', 'yan', 'budget', '本月预算已达上限', '本月已使用约 $20.40，上限为 $20。我已暂停新的任务，日程也不会运行。1 月 1 日重置。', {
   actions: [act('raise', '提高上限', 'primary', true), act('wait', '等待下月')], section: 'waiting', needs_you: true, created_at: at(9, 50) });
 const note = msg('m_note', 'zhang', 'note', '昨日对账推迟 40 分钟完成', '电脑在 17:00 处于睡眠状态，我在 17:40 补运行了一次。账目已核对平衡。', { created_at: at(17, 44, -1) });

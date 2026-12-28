@@ -217,7 +217,9 @@ func (r claudeRequest) act() (Act, []string) {
 		Notebook string `json:"notebook_path"`
 		Path     string `json:"path"`
 	}
-	json.Unmarshal(r.Input, &in)
+	if json.Unmarshal(r.Input, &in) != nil {
+		return Unclear, nil
+	}
 	one := func(p string) []string {
 		if p == "" {
 			return nil

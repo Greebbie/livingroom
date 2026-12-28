@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -162,6 +163,7 @@ type acpCall struct {
 			Text string `json:"text"`
 		} `json:"content"`
 	} `json:"content"`
+	odd json.RawMessage // the last thing said about it that we could not read
 }
 
 // acpOption is a setting of a session. Its choices may come in groups.
@@ -565,6 +567,7 @@ func (t *acpTalk) merge(raw json.RawMessage) *acpCall {
 	next := *c
 	next.Content, next.Locations = nil, nil // a list replaces the earlier one
 	if json.Unmarshal(raw, &next) != nil {
+		c.odd = raw // what was known before may no longer be true
 		return c
 	}
 	if next.Content == nil {
@@ -592,6 +595,14 @@ type acpInput struct {
 	File     string          `json:"file_path"`
 	Absolute string          `json:"absolute_path"`
 	Dir      string          `json:"dir_path"`
+	Files    json.RawMessage `json:"files"`
+	Paths    json.RawMessage `json:"paths"`
+	Patch    json.RawMessage `json:"patchText"` // opencode with OpenAI's models: several files in one
+	// Only a move means files by these; elsewhere they are lines or text.
+	Source      json.RawMessage `json:"source"`
+	Destination json.RawMessage `json:"destination"`
+	From        json.RawMessage `json:"from"`
+	To          json.RawMessage `json:"to"`
 }
 
 func (c *acpCall) input() (in acpInput) { json.Unmarshal(c.Input, &in); return }
@@ -606,12 +617,33 @@ func (in acpInput) command() string {
 	return strings.Join(words, " ")
 }
 
-// paths is every file a call says it touches, wherever it says so.
-func (c *acpCall) paths() (out []string) {
-	in := c.input()
-	add := func(p string) {
-		if p != "" && !slices.Contains(out, p) {
-			out = append(out, p)
+// patched are the lines of a patch that name a file.
+var patched = regexp.MustCompile(`(?m)^\s*\*\*\* (?:(?:Add|Update|Delete) File|Move to): *(.*?)\s*$`)
+
+// names reads one name or a list of them. ok is false for anything else.
+func names(raw json.RawMessage) (out []string, ok bool) {
+	var one string
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil, true
+	} else if json.Unmarshal(raw, &one) == nil {
+		return []string{one}, true
+	}
+	return out, json.Unmarshal(raw, &out) == nil
+}
+
+// paths is every file a call says it touches, wherever it says so. whole is
+// false if there is something about it we cannot read, so that there may be more.
+func (c *acpCall) paths() (out []string, whole bool) {
+	var in acpInput
+	whole = c.odd == nil && (len(c.Input) == 0 || json.Unmarshal(c.Input, &in) == nil)
+	add := func(ps ...string) {
+		for _, p := range ps {
+			if p != "" && in.Cwd != "" && !filepath.IsAbs(p) {
+				p = in.Cwd + "/" + p // not cleaned: see target
+			}
+			if p != "" && !slices.Contains(out, p) {
+				out = append(out, p)
+			}
 		}
 	}
 	for _, l := range c.Locations {
@@ -620,15 +652,31 @@ func (c *acpCall) paths() (out []string) {
 	for _, x := range c.Content {
 		add(x.Path)
 	}
-	for _, p := range []string{in.Path, in.FilePath, in.File, in.Absolute} {
-		add(p)
+	add(in.Path, in.FilePath, in.File, in.Absolute, in.Dir)
+	lists := []json.RawMessage{in.Files, in.Paths}
+	if c.Kind == "move" {
+		lists = append(lists, in.Source, in.Destination, in.From, in.To)
 	}
-	return out
+	for _, raw := range lists {
+		ps, ok := names(raw)
+		add(ps...)
+		whole = whole && ok
+	}
+	if text, ok := names(in.Patch); !ok || len(text) > 1 {
+		whole = false
+	} else if len(text) == 1 {
+		found := patched.FindAllStringSubmatch(text[0], -1)
+		whole = whole && len(found) > 0
+		for _, m := range found {
+			add(m[1])
+		}
+	}
+	return out, whole && (c.Kind != "move" || len(out) > 1)
 }
 
 func (t *acpTalk) stepOf(c *acpCall) string {
 	in, file := c.input(), ""
-	if p := c.paths(); len(p) > 0 {
+	if p, _ := c.paths(); len(p) > 0 {
 		file = " " + base(p[0])
 	}
 	for _, x := range t.job.Tools {
@@ -661,14 +709,16 @@ func (t *acpTalk) stepOf(c *acpCall) string {
 	return Working
 }
 
+// acpChoice is one answer a request can be given.
+type acpChoice struct {
+	ID   string `json:"optionId"`
+	Kind string `json:"kind"`
+}
+
 func (t *acpTalk) permission(id, params json.RawMessage, s *stream) {
 	var p struct {
 		Call    json.RawMessage `json:"toolCall"`
-		Options []struct {
-			ID   string `json:"optionId"`
-			Name string `json:"name"`
-			Kind string `json:"kind"`
-		} `json:"options"`
+		Options []acpChoice     `json:"options"`
 	}
 	json.Unmarshal(params, &p)
 	c := t.merge(p.Call)
@@ -676,13 +726,11 @@ func (t *acpTalk) permission(id, params json.RawMessage, s *stream) {
 		s.send(acpMessage{V: "2.0", ID: id, Error: &acpError{Code: acpBadParams, Message: "toolCall.toolCallId and options are required"}})
 		return
 	}
-	choose := func(kinds ...string) bool { // the first there is; "once" before "always", which some agents remember for good
-		for _, k := range kinds {
-			for _, o := range p.Options {
-				if o.Kind == k {
-					s.send(acpMessage{V: "2.0", ID: id, Result: map[string]any{"outcome": map[string]string{"outcome": "selected", "optionId": o.ID}}})
-					return true
-				}
+	choose := func(kind string) bool { // never one for good: it would outlive the run, where nobody here can take it back
+		for _, o := range p.Options {
+			if o.Kind == kind {
+				s.send(acpMessage{V: "2.0", ID: id, Result: map[string]any{"outcome": map[string]string{"outcome": "selected", "optionId": o.ID}}})
+				return true
 			}
 		}
 		return false
@@ -692,27 +740,31 @@ func (t *acpTalk) permission(id, params json.RawMessage, s *stream) {
 	}
 	q := c.ask(t.job.Tools)
 	q.Held = launchOf(t.agent.name, t.job.Mode).by == byReview
+	refuse := func(why string) {
+		what := q.Title
+		if q.Title == lang.T(runs) || q.Title == lang.T(scripts) {
+			what += " " + clip(q.Detail, 120)
+		}
+		s.mu.Lock()
+		t.refused = what + why
+		s.mu.Unlock()
+		if !choose("reject_once") {
+			cancel()
+		}
+	}
+	// opencode and Grok always offer "once". An engine that does not could not be
+	// told yes for now only, so nobody is asked a question whose answer would not be kept.
+	if !slices.ContainsFunc(p.Options, func(o acpChoice) bool { return o.Kind == "allow_once" }) {
+		refuse(lang.T("（运行引擎仅提供永久授权）"))
+		return
+	}
 	s.request(string(id), q, func(a Answer, err error) {
 		if err != nil {
 			cancel()
-			return
-		}
-		if a.Allow {
-			if !choose("allow_once", "allow_always") {
-				cancel()
-			}
-			return
-		}
-		{
-			s.mu.Lock()
-			t.refused = q.Title
-			if q.Title == lang.T(runs) || q.Title == lang.T(scripts) {
-				t.refused += " " + clip(q.Detail, 120)
-			}
-			s.mu.Unlock()
-		}
-		if !choose("reject_once", "reject_always") {
-			cancel()
+		} else if a.Allow {
+			choose("allow_once")
+		} else {
+			refuse("")
 		}
 	})
 }
@@ -724,19 +776,27 @@ const (
 
 // act is the kind of a call, as far as what it says about itself agrees.
 func (c *acpCall) act(tools []Tool) (Act, []string) {
-	in, paths := c.input(), c.paths()
+	if c.odd != nil {
+		return Unclear, nil
+	}
+	in := c.input()
+	paths, whole := c.paths()
+	command := !slices.Contains([]string{"", "null", `""`}, string(in.Command)) || in.Code != ""
 	switch c.Kind {
 	case "execute":
 		return Command, nil
-	case "edit", "delete", "move":
-		if in.command() == "" && in.Code == "" && in.URL == "" {
-			return Edit, paths
+	case "edit", "delete", "move", "read":
+		if !whole || command || in.URL != "" {
+			return Unclear, nil
 		}
-	case "read":
-		if in.command() == "" && in.Code == "" && in.URL == "" {
+		if c.Kind == "read" {
 			return Read, paths
 		}
+		return Edit, paths
 	case "fetch":
+		if !whole || command {
+			return Unclear, nil
+		}
 		if in.URL != "" {
 			return Web, nil
 		} else if in.Query != "" {
@@ -756,9 +816,13 @@ func (c *acpCall) act(tools []Tool) (Act, []string) {
 }
 
 func (c *acpCall) ask(tools []Tool) Request {
-	in, paths := c.input(), c.paths()
+	in := c.input()
+	paths, _ := c.paths()
 	q := Request{Tool: c.Kind, Title: clip(c.Title, 80)}
 	q.Act, q.Paths = c.act(tools)
+	if q.Act == Use {
+		q.Tool = c.Name
+	}
 	if q.Tool == "" {
 		q.Tool = "other"
 	}
@@ -793,6 +857,9 @@ func (c *acpCall) ask(tools []Tool) Request {
 		}
 		q.Detail = c.Title + "\n" + strings.Join(paths, "\n") + "\n" + excerpt(string(c.Input)+"\n"+text, 1200)
 	}
+	if q.Act == Unclear && slices.Contains([]string{"edit", "delete", "move", "read"}, c.Kind) { // the files may not be all there is to it
+		q.Detail = strings.Join(paths, "\n") + "\n" + excerpt(string(c.odd)+string(c.Input)+"\n"+text, 1200)
+	}
 	if q.Detail = strings.TrimSpace(q.Detail); q.Detail == "" {
 		q.Detail = c.Title
 	}
@@ -804,12 +871,12 @@ func (c *acpCall) ask(tools []Tool) Request {
 	json.Unmarshal(c.Input, &same)
 	delete(same, "description")
 	delete(same, "timeout")
-	if len(same) > 0 {
-		key, _ := json.Marshal(same)
-		q.Key = string(key)
-	} else {
-		q.Key = q.Detail
+	key := []any{c.Name, same, paths}
+	if len(same) == 0 {
+		key = append(key, q.Detail, c.Content)
 	}
+	b, _ := json.Marshal(key)
+	q.Key = string(b)
 	return q
 }
 

@@ -153,3 +153,164 @@ func TestRecordedRequests(t *testing.T) {
 		t.Fatal(len(asked), in.String())
 	}
 }
+
+func TestAmbiguousEditsWait(t *testing.T) {
+	home := t.TempDir()
+	for _, p := range []string{`C:\other\x`, `D:note`, `\\server\share\file`, `..\other\file`, "outbox/../.settings", "OPENCODE.JSON"} {
+		q := Request{Act: Edit, Paths: []string{"a", p}}
+		if Allowed(ModeEdits, q, home, "") || Scope(q, home, "") == string(Edit) {
+			t.Errorf("covered %q", p)
+		}
+	}
+	for _, q := range []Request{
+		{Act: Edit, Paths: []string{"a", ""}},
+		{Act: "unknown"},
+	} {
+		if Allowed(ModeAuto, q, home, "") {
+			t.Errorf("passed %+v", q)
+		}
+	}
+	if err := os.Symlink(t.TempDir(), filepath.Join(home, "link")); err != nil {
+		t.Skip(err)
+	}
+	for _, p := range []string{"link/../outbox/x", home + "/link/../x"} {
+		if Allowed(ModeEdits, Request{Act: Edit, Paths: []string{p}}, home, "") {
+			t.Errorf("covered %q", p)
+		}
+	}
+}
+
+func TestCallScope(t *testing.T) {
+	talk := &acpTalk{calls: map[string]*acpCall{}}
+	call := func(s string) Request {
+		return talk.merge([]byte(`{"toolCallId":"x",` + s + `}`)).ask([]Tool{{Tool: pack.Tool{Name: "board"}}})
+	}
+	a := call(`"kind":"other","name":"board_list"`)
+	b := call(`"kind":"other","name":"board_delete"`)
+	if Scope(a, "/w", "") == Scope(b, "/w", "") {
+		t.Error("different tools share a grant")
+	}
+	for _, s := range []string{
+		`"kind":"move","rawInput":{"path":"a","destination":"/outside/b"}`,
+		`"kind":"move","rawInput":{"path":"a"}`,
+		`"kind":"fetch","rawInput":{"query":"x","command":"date"}`,
+		`"kind":"edit","rawInput":{"path":"a","patchText":"patch"}`,
+	} {
+		if q := call(s); Allowed(ModeEdits, q, "/w", "") {
+			t.Errorf("covered %s", s)
+		}
+	}
+	a = call(`"kind":"edit","locations":[{"path":"/one"}],"rawInput":{"content":"abc"}`)
+	b = call(`"kind":"edit","locations":[{"path":"/two"}],"rawInput":{"content":"abc"}`)
+	if Scope(a, "/w", "") == Scope(b, "/w", "") {
+		t.Error("different locations share a grant")
+	}
+}
+
+// Files are read from wherever an engine names them; what cannot be read waits.
+func TestFilesOfACall(t *testing.T) {
+	const patch = `"kind":"edit","name":"patch","rawInput":{"patchText":"*** Begin Patch\n*** Update File: a.md\n@@\n-x\n+y\n*** Add File: `
+	for _, c := range []struct{ call, want string }{ // under accept-edits, under auto
+		{patch + `notes/b.md\n+z\n*** End Patch"}`, "yy"},
+		{patch + `/other/b.md\n+z\n*** End Patch"}`, "ny"},
+		{patch + `b.md\n*** Update File: c.md\n*** Move to: /other/c.md\n*** End Patch"}`, "ny"},
+		{`"kind":"edit","rawInput":{"patchText":"something else"}`, "nn"},
+		{`"kind":"edit","rawInput":{"path":"a.md","files":null,"command":null}`, "yy"},
+		{`"kind":"read","rawInput":{"path":"a.md","from":10,"to":20}`, "yy"},
+		{`"kind":"edit","rawInput":{"path":"a.md","from":"old words","to":"/new words"}`, "yy"},
+		{`"kind":"read","rawInput":{"paths":["a.md","b.md"]}`, "yy"},
+		{`"kind":"read","rawInput":{"paths":["a.md","/other/b.md"]}`, "ny"},
+		{`"kind":"read","rawInput":{"paths":[{"name":"a.md"}]}`, "nn"},
+		{`"kind":"edit","rawInput":{"path":"a.md","cwd":"/w/sub"}`, "yy"},
+		{`"kind":"move","rawInput":{"from":"a.md","to":"b.md"}`, "yy"},
+		{`"kind":"other","name":"board_send","rawInput":{"to":["x"],"path":5}`, "ny"},
+		{`"kind":"edit","rawInput":{"path":"a.md"},"locations":"nonsense"`, "nn"},
+	} {
+		talk, got := &acpTalk{calls: map[string]*acpCall{}}, ""
+		q := talk.merge([]byte(`{"toolCallId":"x",` + c.call + `}`)).ask([]Tool{{Tool: pack.Tool{Name: "board"}}})
+		for _, m := range []string{ModeEdits, ModeAuto} {
+			got += map[bool]string{true: "y", false: "n"}[Allowed(m, q, "/w", "")]
+		}
+		if got != c.want {
+			t.Errorf("%s: %s, want %s", c.call, got, c.want)
+		}
+	}
+	// The same file elsewhere is one thing, whatever is written to it.
+	at := func(p, text string) string {
+		return Scope((claudeRequest{Tool: "Write", Input: []byte(`{"file_path":"` + p + `","content":"` + text + `"}`)}).ask(), "/w", "")
+	}
+	if at("/other/a", "1") != at("/other/a", "2") || at("/other/a", "1") == at("/other/b", "1") {
+		t.Error("a grant for a file elsewhere")
+	}
+}
+
+func TestOnceCannotBecomePermanent(t *testing.T) {
+	for _, reject := range []string{"reject_always", "reject_once"} {
+		talk := &acpTalk{calls: map[string]*acpCall{}}
+		in := &line{}
+		s := &stream{in: in, ctx: t.Context(), open: map[string]context.CancelFunc{}, ask: func(context.Context, Request) (Answer, error) {
+			t.Error("asked a question whose answer it cannot keep")
+			return Answer{Allow: true}, nil
+		}}
+		talk.permission([]byte("1"), []byte(`{"toolCall":{"toolCallId":"x","kind":"execute"},"options":[{"optionId":"yes","kind":"allow_always"},{"optionId":"no","kind":"`+reject+`"}]}`), s)
+		s.asking.Wait()
+		if want := map[string]string{"reject_always": `"cancelled"`, "reject_once": `"no"`}[reject]; !strings.Contains(in.String(), want) || talk.refused == "" {
+			t.Error(in.String(), talk.refused)
+		}
+	}
+}
+
+func TestDistinctApprovalTargets(t *testing.T) {
+	c, _ := buildCodex(Job{Dir: "/w", Mode: ModeAsk})
+	_, _, asked := talk(c.line, func(Request) (Answer, error) { return Answer{}, nil },
+		`{"method":"item/commandExecution/requestApproval","id":1,"params":{"networkApprovalContext":{"host":"one"}}}`,
+		`{"method":"item/commandExecution/requestApproval","id":2,"params":{"networkApprovalContext":{"host":"two"}}}`,
+		`{"method":"item/fileChange/requestApproval","id":3,"params":{"grantRoot":"/one"}}`,
+		`{"method":"item/fileChange/requestApproval","id":4,"params":{"grantRoot":"/two"}}`,
+		`{"method":"mcpServer/elicitation/request","id":5,"params":{"serverName":"board","_meta":{"codex_approval_kind":"mcp_tool_call","tool_name":"list"}}}`,
+		`{"method":"mcpServer/elicitation/request","id":6,"params":{"serverName":"board","_meta":{"codex_approval_kind":"mcp_tool_call","tool_name":"delete"}}}`,
+		`{"method":"item/commandExecution/requestApproval","id":7,"params":{"itemId":"later","networkApprovalContext":{"host":"one"}}}`)
+	if len(asked) != 7 {
+		t.Fatal(asked)
+	}
+	if Scope(asked[0], "/w", "") != Scope(asked[6], "/w", "") {
+		t.Error("the same address is asked about again")
+	}
+	for i := 0; i < 6; i += 2 {
+		if Scope(asked[i], "/w", "") == Scope(asked[i+1], "/w", "") {
+			t.Error("same scope", asked[i], asked[i+1])
+		}
+	}
+}
+
+func TestIncompletePathsWait(t *testing.T) {
+	for _, q := range []Request{
+		(claudeRequest{Tool: "Grep", Input: []byte(`{"path":["other"]}`)}).ask(),
+		(claudeRequest{Tool: "Write", Input: []byte(`{"file_path":"~/note"}`)}).ask(),
+		(&acpCall{Kind: "edit", Input: []byte(`{"path":"a","files":["a","/other"]}`)}).ask(nil),
+		(&acpCall{Kind: "edit", Input: []byte(`{"path":"a","cwd":"/other"}`)}).ask(nil),
+		(&acpCall{Kind: "edit", Input: []byte(`{"path":"a","command":{"name":"run"}}`)}).ask(nil),
+	} {
+		if Allowed(ModeEdits, q, "/w", "") {
+			t.Errorf("passed %+v", q)
+		}
+	}
+	c, _ := buildCodex(Job{Dir: "/w", Mode: ModeAsk})
+	_, _, asked := talk(c.line, func(Request) (Answer, error) { return Answer{}, nil },
+		`{"method":"item/started","params":{"item":{"type":"fileChange","id":"1","changes":[{"path":"a","kind":{"type":"update","movePath":"/other/x"}}]}}}`,
+		`{"method":"item/fileChange/requestApproval","id":1,"params":{"itemId":"1"}}`)
+	if len(asked) != 1 || Allowed(ModeEdits, asked[0], "/w", "") {
+		t.Fatal(asked)
+	}
+}
+
+func TestMalformedChangeCannotReuseKnownPath(t *testing.T) {
+	c, _ := buildCodex(Job{Dir: "/w", Mode: ModeAsk})
+	_, _, asked := talk(c.line, func(Request) (Answer, error) { return Answer{}, nil },
+		`{"method":"item/started","params":{"item":{"type":"fileChange","id":"1","changes":[{"path":"outbox/a"}]}}}`,
+		`{"method":"item/started","params":{"item":{"type":"fileChange","id":"1","changes":[{"path":"outbox/a","kind":{"move_path":["/other"]}}]}}}`,
+		`{"method":"item/fileChange/requestApproval","id":1,"params":{"itemId":"1"}}`)
+	if len(asked) != 1 || Allowed(ModeAuto, asked[0], "/w", "") {
+		t.Fatal(asked)
+	}
+}

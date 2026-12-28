@@ -116,7 +116,7 @@ const EN = {
   "已允许本次运行": "Allowed for this run",
   "已拒绝": "Denied",
   "已允许，权限改为自动运行": "Allowed; permission changed to Auto-run",
-  "本次运行均允许": "Allow for this run",
+  "本次运行允许所有命令": "Allow commands for this run",
   "改为自动运行": "Switch to Auto-run",
   "每日简报需打开多个公开网页": "The daily brief opens many public web pages",
   "拒绝": "Deny",

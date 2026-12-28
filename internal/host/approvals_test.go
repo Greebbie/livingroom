@@ -470,3 +470,24 @@ func TestNotices(t *testing.T) {
 	w.do("POST", "/api/residents/"+f+"/chat", M{"text": "x"})
 	next("could_not_finish")
 }
+
+func TestDeniedRequestStaysDeniedAfterAnotherGrant(t *testing.T) {
+	got := make(chan bool, 3)
+	w, _, r := spied(t, false, func(j executor.Job) string {
+		for _, key := range []string{"one", "two", "one"} {
+			a, err := j.Ask(t.Context(), executor.Request{Tool: "run", Act: executor.Command, Key: key, Detail: key})
+			if err != nil {
+				t.Error(err)
+			}
+			got <- a.Allow
+		}
+		return "ok"
+	})
+	w.do("POST", "/api/residents/"+r+"/chat", M{"text": "run"})
+	w.press(w.asked(r, 1), "deny")
+	w.press(w.asked(r, 2), "always")
+	w.idle(r)
+	if <-got || !<-got || <-got {
+		t.Fatal("a later grant overrode an explicit refusal")
+	}
+}

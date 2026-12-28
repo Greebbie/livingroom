@@ -141,7 +141,16 @@ func Allowed(mode string, q Request, home, results string) bool {
 	if mode == ModeFull {
 		return true
 	}
-	if q.Held || q.Act == Unclear || ((q.Act == Edit || q.Act == Read) && len(q.Paths) == 0) {
+	if q.Held {
+		return false
+	}
+	switch q.Act {
+	case Edit, Read:
+		if len(q.Paths) == 0 || slices.Contains(q.Paths, "") {
+			return false
+		}
+	case Command, Search, Web, Use:
+	default:
 		return false
 	}
 	switch {
@@ -153,8 +162,9 @@ func Allowed(mode string, q Request, home, results string) bool {
 	return q.Act == Edit && mode == ModeEdits && within(q.Paths, home, results)
 }
 
-// Scope is what "for this run" covers when somebody says it about q: the same
-// kind of thing, or just this request again where that could be anything.
+// Scope is what "for this run" covers when somebody says it about q: all
+// commands, all web pages, all edits in its own folders, one tool, or one file
+// elsewhere. Of anything else, just this request again.
 func Scope(q Request, home, results string) string {
 	switch {
 	case q.Held:
@@ -164,6 +174,14 @@ func Scope(q Request, home, results string) string {
 		return string(q.Act) + " " + q.Tool
 	case q.Act == Edit && within(q.Paths, home, results):
 		return string(q.Act)
+	case q.Act == Edit, q.Act == Read:
+		to := []string{string(q.Act)}
+		for _, p := range q.Paths {
+			to = append(to, target(home, p))
+		}
+		if len(to) > 1 && !slices.Contains(to, "") {
+			return strings.Join(to, "\n")
+		}
 	}
 	return "= " + q.Tool + "\n" + q.Key
 }
@@ -173,10 +191,7 @@ func Scope(q Request, home, results string) string {
 // to run commands the next time.
 func within(paths []string, home, results string) bool {
 	for _, p := range paths {
-		if !filepath.IsAbs(p) {
-			p = filepath.Join(home, p)
-		}
-		p = real(p)
+		p = target(home, p)
 		if !slices.ContainsFunc([]string{home, results}, func(dir string) bool {
 			if dir == "" || p == "" {
 				return false

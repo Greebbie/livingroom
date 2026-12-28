@@ -266,7 +266,7 @@ func TestACPApprovals(t *testing.T) {
 
 	say("[shell]")
 	m := w.asked(r, 1)
-	if str(m, "body") != "echo hi > shell.txt" || str(m, "actions", 0, "label") != "允许一次" || str(m, "actions", 0, "key") != "allow" || str(m, "actions", 1, "label") != "本次运行均允许" ||
+	if str(m, "body") != "echo hi > shell.txt" || str(m, "actions", 0, "label") != "允许一次" || str(m, "actions", 0, "key") != "allow" || str(m, "actions", 1, "label") != "本次运行允许所有命令" ||
 		str(m, "actions", 2, "label") != "拒绝" || str(m, "actions", 2, "key") != "deny" {
 		t.Fatal(m)
 	}

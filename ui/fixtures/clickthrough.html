@@ -148,8 +148,8 @@ const tests = {
   },
   async 'a permission request: hollow ring, three answers, one way to stop asking'() {
     const p = await open('permission'); check(p.text().includes('待处理1') && p.text().includes('curl -s'), 'in the mailbox under waiting, with the exact command');
-    check(p.spot('yan').getAttribute('aria-label').includes('等待确认') && !p.$('#room [data-key*=dot]'), 'a hollow ring, not a dot'); check([...p.d.querySelectorAll('.card .btns button')].map(b => b.textContent).join(' ') === '允许一次 本次运行均允许 拒绝' && p.$('.card .auto').textContent === '改为自动运行', 'three buttons and a quiet line');
-    await p.click('本次运行均允许', 300); check(!p.btn('允许一次'), 'answered once'); await wait(1000);
+    check(p.spot('yan').getAttribute('aria-label').includes('等待确认') && !p.$('#room [data-key*=dot]'), 'a hollow ring, not a dot'); check([...p.d.querySelectorAll('.card .btns button')].map(b => b.textContent).join(' ') === '允许一次 本次运行允许所有命令 拒绝' && p.$('.card .auto').textContent === '改为自动运行', 'three buttons and a quiet line');
+    await p.click('本次运行允许所有命令', 300); check(!p.btn('允许一次'), 'answered once'); await wait(1000);
     p.done();
     const a = await open('permission'), w = a.$('.card').getBoundingClientRect(); check([...a.d.querySelectorAll('.card button')].every(b => b.getBoundingClientRect().right <= w.right) && w.height < 190, 'a small card: ' + w.height);
     await a.click('.card .auto', 300); check(!a.btn('允许一次'), 'the line answers as well'); a.done();

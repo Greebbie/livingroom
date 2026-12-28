@@ -52,10 +52,15 @@ Why LivingRoom is built the way it is, by topic. [DESIGN.md](DESIGN.md) describe
 - **Claude Code and opencode get explicit rules to ask.** The user's own settings may already allow a tool, and it would then run without a request.
 - **Settings files of an engine in the resident's folder wait under Allow file edits.** Dot-files and `opencode.json` can loosen the engine's own permissions.
 - **Three answers for every engine.** The options a CLI brings are not shown: opencode's "Always allow", for one, stays in force for good.
-- **"Allow for this run" covers a kind of request**: commands, web pages, edits in its own folders, or one tool. Anything else covers only the identical request. A refusal is remembered for the run as well, because some models repeat a refused edit.
+- **An allowance for this run covers a kind of request, and its button says which**: all commands, all web pages, all edits in its own folders, one tool, or one file elsewhere. Anything unclear covers only the identical request. A kind has to be wide enough that nobody is asked twenty times in one run, which is what the button is for. A refusal is remembered for the run as well, because some models repeat a refused edit, and a later allowance for the kind does not undo it.
+- **A permanent grant is never given to an engine.** It would outlive the run, and the setting here could not take it back. The CLIs we have looked at always offer "once" as well. If one offers only a permanent grant, the request is refused without asking, and the run says so.
+- **Writing to the outbox never waits**, also when an engine's own check hesitates. It is how a resident speaks, and LivingRoom checks what is in it.
+- **A path that is not certain waits**: one with `..` in it, a drive letter without a folder, `~`, a patch or a list that cannot be read. A link followed by `..` leads somewhere else than it looks.
 - **What Codex never asks about**: its web search, which runs at the provider; commands it knows to only read; plugins and MCP servers the user set up in Codex. `apps._default.default_tools_approval_mode=prompt` is set, but plugin tools have run without asking.
 - **A run waiting for approval has no time limit and does not count towards the two that work at once.** After a restart the request stays, and the answer continues the same conversation where the CLI supports that.
 - **The token protects the API, not the computer.** A resident runs under the same account. Only a system sandbox could stop a determined program, and it would also take away most of what residents are for.
+- **A stored key stops an export wherever it turns up.** One shorter than 8 characters counts only if it has 5 or more, with letters and digits, and stands as a word of its own. Anything less is found in ordinary text too, and would refuse exports for the word "test".
+- **A request header of an action cannot hold a key itself**, only `{{conn.key}}`: a pack is passed on.
 
 ## Budget and plan usage
 
@@ -66,7 +71,7 @@ Why LivingRoom is built the way it is, by topic. [DESIGN.md](DESIGN.md) describe
 
 - **Detection runs only the CLI's own commands** (`--version`, sign-in status, list of models) and never reads credential files.
 - **`PATH` is completed at startup** from the login shell and the usual install folders. An app opened from the Finder has a minimal `PATH` and finds no CLI.
-- **On Windows, the registry fills in what `PATH` lacks.** That is App Paths and the Codex app from the Microsoft Store, whose CLI is `app\resources\codex.exe`. `app\Codex.exe` is the desktop app. A program from App Paths counts only if its header says it is for the console: desktop apps share names with CLIs, and asking one for its version would open it. Nothing is searched recursively and nothing is written.
+- **On Windows, the registry fills in what `PATH` lacks.** That is App Paths and the Codex app from the Microsoft Store, whose CLI is `app\resources\codex.exe`. `app\Codex.exe` is the desktop app. A program from either place counts only if its header says it is for the console: desktop apps share names with CLIs, and asking one for its version would open it. Nothing is searched recursively and nothing is written.
 - **Batch files get a command line of their own.** npm installs CLIs as `.cmd` files, and `cmd.exe` reads quotes, `&` and `%` differently from other programs. `internal/quiet` quotes for it and refuses line breaks. Prompts never travel on a command line.
 - **Marks of an enclosing agent session are not passed on.** Codex on Windows starts no command if it inherits those of its desktop app.
 - **Antigravity and Gemini CLI are one entry.** Google replaced one with the other. The old one is listed only where it is installed, and residents are not switched on their own: the two may use different accounts.
