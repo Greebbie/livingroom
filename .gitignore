@@ -16,3 +16,11 @@ Thumbs.db
 .env
 .idea/
 .vscode/
+
+# Notes and settings of coding assistants and editors stay out of the repo.
+/CLAUDE.md
+/AGENTS.md
+/GEMINI.md
+/.claude/
+/.codex/
+/.cursor/

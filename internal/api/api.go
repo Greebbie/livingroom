@@ -1,4 +1,4 @@
-// Package api serves the HTTP API described in docs/api.md, plus the UI.
+// Package api serves the HTTP API described in docs/API.md, plus the UI.
 package api
 
 import (

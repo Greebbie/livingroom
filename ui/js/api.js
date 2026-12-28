@@ -2,12 +2,12 @@ import { isoLocal } from './dom.js';
 import { shell } from './shell.js';
 import { t } from './i18n.js';
 
-// The only module that talks to the core (docs/api.md). In fixture mode the
+// The only module that talks to the core (docs/API.md). In fixture mode the
 // same calls go to an in-memory stand-in instead.
 const params = new URLSearchParams(location.search);
 export const fixtureName = params.get('fixture');
 
-// Decisions need a token (docs/api.md, POST /api/session). The desktop app hands
+// Decisions need a token (docs/API.md, POST /api/session). The desktop app hands
 // it over; in a browser the address from the terminal carries a code for it. It
 // is kept nowhere but here.
 let token = '';

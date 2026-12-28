@@ -2,7 +2,7 @@
 
 [简体中文](DESIGN.zh-CN.md)
 
-This document describes the product as it is now. The reasons are in [DECISIONS.md](DECISIONS.md); the interface between page and core is in [api.md](api.md). The rules for the pictures in section 2 and the invariants in section 6 are hard: to change one, first write the reason into `DECISIONS.md`. The Chinese version says the same; a change goes into both.
+This document describes the product as it is now. The reasons are in [DECISIONS.md](DECISIONS.md); the interface between page and core is in [API.md](API.md). The rules for the pictures in section 2 and the invariants in section 6 are hard: to change one, first write the reason into `DECISIONS.md`. The Chinese version says the same; a change goes into both.
 
 ## 1. Who it is for
 
@@ -30,7 +30,7 @@ ui/          the room and the sheets. Plain HTML, CSS and JS, no build step, no 
 cmd/livingroom   the same core without a window, for development and tests
 ```
 
-Page and core share only the interface in `docs/api.md`. Page and shell share only one file, `ui/js/shell.js`.
+Page and core share only the interface in `docs/API.md`. Page and shell share only one file, `ui/js/shell.js`.
 
 The data is in `~/Library/Application Support/LivingRoom` on macOS and `%APPDATA%\LivingRoom` on Windows. `LIVINGROOM_HOME` moves it elsewhere:
 

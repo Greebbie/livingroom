@@ -1,5 +1,5 @@
 // An in-memory stand-in for the core, so every screen opens without it.
-// It answers the routes in docs/api.md well enough to click through.
+// It answers the routes in docs/API.md well enough to click through.
 import { english } from './en.js';
 import { FIXTURES, DETAIL, BLANK, MINUTED, EMPTIED, DOCS, FILES, OPTIONS, LEGACY, BOTS, PREVIEWS, LOOKS, DATE, BROKEN, opAt, opDone, makeProposal, newcomer } from './data.js';
 

@@ -87,7 +87,7 @@ function shelf(z, t, list, end) {
 }
 
 // ---------- what a resident is doing, from the server's record of it ----------
-// First match wins, in the order docs/api.md gives.
+// First match wins, in the order docs/API.md gives.
 function poseOf(r, q) {
   if (r.unread > 0) return ['front', 'dot'];
   if (r.pending > 0) return ['front', 'ring'];

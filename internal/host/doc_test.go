@@ -11,10 +11,10 @@ import (
 	"github.com/Greebbie/livingroom/internal/clock"
 )
 
-// docs/api.md is what the UI is written against. Its examples must have exactly
+// docs/API.md is what the UI is written against. Its examples must have exactly
 // the keys the server sends.
 func TestAPIDocIsTrue(t *testing.T) {
-	b, err := os.ReadFile("../../docs/api.md")
+	b, err := os.ReadFile("../../docs/API.md")
 	if err != nil {
 		t.Fatal(err)
 	}

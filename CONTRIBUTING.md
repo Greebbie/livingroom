@@ -2,7 +2,7 @@
 
 LivingRoom is for the person who *receives* an agent and does not write code. Before adding something, ask whether that person would notice it missing. Features for people who build agents belong in the tools they build with.
 
-For anything larger than a fix, open an issue first. [docs/DESIGN.md](docs/DESIGN.md) describes how it works ([Chinese](docs/DESIGN.zh-CN.md); a change goes into both), [docs/DECISIONS.md](docs/DECISIONS.md) gives the reasons, and [docs/api.md](docs/api.md) covers the HTTP API. Issues and pull requests are welcome in either language.
+For anything larger than a fix, open an issue first. [docs/DESIGN.md](docs/DESIGN.md) describes how it works ([Chinese](docs/DESIGN.zh-CN.md); a change goes into both), [docs/DECISIONS.md](docs/DECISIONS.md) gives the reasons, and [docs/API.md](docs/API.md) covers the HTTP API. Issues and pull requests are welcome in either language.
 
 ## Where things are
 

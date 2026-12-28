@@ -2,7 +2,7 @@
 
 [English](DESIGN.md)
 
-这份文档写产品现在是什么样。各项决定的理由在 [DECISIONS.md](DECISIONS.md)（英文），接口在 [api.md](api.md)。第 2 节的画面规定和第 6 节的不变量是硬性的，如需修改，先在 `DECISIONS.md` 写明原因。英文版与本文内容相同，修改时两份一起改。
+这份文档写产品现在是什么样。各项决定的理由在 [DECISIONS.md](DECISIONS.md)（英文），接口在 [API.md](API.md)。第 2 节的画面规定和第 6 节的不变量是硬性的，如需修改，先在 `DECISIONS.md` 写明原因。英文版与本文内容相同，修改时两份一起改。
 
 ## 1. 给谁用
 
@@ -30,7 +30,7 @@ ui/          房间和纸页。普通的 HTML、CSS、JS，没有构建步骤，
 cmd/livingroom   不带窗口的同一个核心，开发和测试用
 ```
 
-页面和核心之间只有 `docs/api.md` 写的接口。页面和外壳之间只有 `ui/js/shell.js` 一个文件。
+页面和核心之间只有 `docs/API.md` 写的接口。页面和外壳之间只有 `ui/js/shell.js` 一个文件。
 
 数据在 macOS 的 `~/Library/Application Support/LivingRoom`、Windows 的 `%APPDATA%\LivingRoom`，可以用 `LIVINGROOM_HOME` 换地方：
 
