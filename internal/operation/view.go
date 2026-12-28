@@ -171,7 +171,7 @@ func summary(o *store.Operation, fz *frozen) string {
 		}
 	}
 	if o.HandledAt != nil {
-		out += lang.Gap() + lang.T("已由你处理。")
+		out += lang.Gap() + lang.T("已手动处理。")
 	}
 	return out
 }
@@ -183,7 +183,7 @@ func Outcome(o *store.Operation) string {
 		return ""
 	}
 	if o.State == Declined {
-		return lang.T("用户没有同意，没有提交。")
+		return lang.T("未获确认，未提交。")
 	}
 	s := summary(o, fz)
 	if o.Result != nil && o.Result.URL != "" {
@@ -206,7 +206,7 @@ func mirror(tx *store.Tx, o *store.Operation) error {
 			yes = lang.T("确认")
 		}
 		if no == "" {
-			no = lang.T("暂不执行")
+			no = lang.T("不执行")
 		}
 		actions = []store.MessageAction{{Key: "confirm", Label: yes, Style: "primary"}, {Key: "decline", Label: no, Style: "secondary"}}
 	} else if need {

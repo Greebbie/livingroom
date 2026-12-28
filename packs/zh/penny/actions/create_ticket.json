@@ -3,7 +3,7 @@
   "title": "创建工单",
   "service": "tickets",
   "confirm_label": "确认创建",
-  "decline_label": "暂不创建",
+  "decline_label": "不执行",
   "done": "工单已创建，编号 {{result.id}}",
   "fields": {
     "customer": {

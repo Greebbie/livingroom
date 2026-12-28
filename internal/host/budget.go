@@ -76,7 +76,7 @@ func (h *Host) full(tx *store.Tx, r *store.Resident) (bool, error) {
 func (h *Host) afford(tx *store.Tx, r *store.Resident) error {
 	full, err := h.full(tx, r)
 	if err == nil && full {
-		return conflict("%s 的本月预算已用完。请提高上限，或等待下月重置。", r.Name)
+		return conflict("%s 已达本月预算上限。请提高上限，或等待下月重置。", r.Name)
 	}
 	return err
 }
@@ -104,12 +104,12 @@ func (h *Host) settle(tx *store.Tx, r *store.Resident) (added *store.Message, mo
 	switch {
 	case full:
 		keep = "budget:full:" + state
-		m.Kind, m.SourceKey, m.NeedsYou, m.Title = "budget", keep, true, lang.T("本月预算已用完")
+		m.Kind, m.SourceKey, m.NeedsYou, m.Title = "budget", keep, true, lang.T("本月预算已达上限")
 		m.Body = lang.Sprintf("本月已使用 %s%s，上限为 %s。我已暂停新的任务，日程也不会运行。%s重置。", about, usd(s.Cost), usd(r.Budget), lang.Date(next))
 		m.Actions = []store.MessageAction{{Key: "raise", Label: lang.T("提高上限"), Style: "primary", Input: true}, {Key: "wait", Label: lang.T("等待下月"), Style: "secondary"}}
 	case r.Budget > 0 && s.Cost*5 >= r.Budget*4:
-		m.Kind, m.SourceKey, m.Title = "note", "budget:80:"+state, lang.T("预算已使用八成")
-		m.Body = lang.Sprintf("本月已使用 %s%s，上限为 %s。用完后我将暂停工作，直到你提高上限或下月重置。", about, usd(s.Cost), usd(r.Budget))
+		m.Kind, m.SourceKey, m.Title = "note", "budget:80:"+state, lang.T("本月预算已使用 80%")
+		m.Body = lang.Sprintf("本月已使用 %s%s，上限为 %s。达到上限后，我将暂停工作，直到你提高上限或下月重置。", about, usd(s.Cost), usd(r.Budget))
 	}
 	open, err := tx.OpenOf(r.ID, "budget", keep)
 	if err != nil {
@@ -161,7 +161,7 @@ func (h *Host) settled(r *store.Resident, added *store.Message, moved bool, held
 		h.changed("message", "", r.ID)
 	}
 	if added != nil && added.Kind == "budget" {
-		h.notify(r, "needs_permission", r.Name+lang.T(" 的本月预算已用完"), added.Body, added.ID)
+		h.notify(r, "needs_permission", r.Name+lang.T(" 已达本月预算上限"), added.Body, added.ID)
 	}
 	for _, run := range held {
 		h.maybeContinue(run)

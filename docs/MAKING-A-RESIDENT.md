@@ -118,7 +118,7 @@ The file name is the name of the action. LivingRoom submits it, not the agent, a
   "title": "Book invoice",
   "service": "books",
   "confirm_label": "Book invoice",
-  "decline_label": "Not now",
+  "decline_label": "Decline",
   "done": "Invoice booked: {{result.id}}",
   "fields": {
     "supplier": { "label": "Supplier", "required": true },
@@ -174,4 +174,4 @@ livingroom pack build ledger ledger.resident   # create the file to send
 
 Build the command in this repository with `go build ./cmd/livingroom`. If you would rather not build it, move the folder in from the Folder tab, test it, then use Export / move out in its settings. Memory is included only if you choose to include it. Keys are never included.
 
-The recipient double-clicks the file. They see what is included and, under "What this resident can do", every command, address, folder and schedule in your files, along with a note that the maker is not verified. Tell them to expect the file. They then fill in the blanks, the URL and key of each external system, and the results folder. If the computer has no agent CLI, LivingRoom offers to download one. Finally, they click Move in and turn on the schedules they need.
+The recipient double-clicks the file. They see what is included and, under "What it can do", every command, address, folder and schedule in your files, along with a note that the maker is not verified. Tell them to expect the file. They then fill in the blanks, the URL and key of each external system, and the results folder. If the computer has no agent CLI, LivingRoom offers to download one. Finally, they click Move in and turn on the schedules they need.

@@ -38,12 +38,12 @@ func TestBudget(t *testing.T) {
 	}
 	w.do("PATCH", home, M{"budget": 10})
 	w.chat(r, "二") // 8 of 10
-	if n, body := w.notes(r, "预算已使用八成"); n != 1 || !strings.Contains(body, "$8") {
+	if n, body := w.notes(r, "本月预算已使用 80%"); n != 1 || !strings.Contains(body, "$8") {
 		t.Fatal(n, body)
 	}
 	w.restart()
 	w.tick(c, at(20, 10, 1))
-	if n, _ := w.notes(r, "预算已使用八成"); n != 1 || len(w.of(r, "budget")) != 0 {
+	if n, _ := w.notes(r, "本月预算已使用 80%"); n != 1 || len(w.of(r, "budget")) != 0 {
 		t.Fatal("one notice at 80%", n)
 	}
 	w.chat(r, "三") // 12 of 10: the one that was running finished
@@ -53,7 +53,7 @@ func TestBudget(t *testing.T) {
 	}
 	// Nothing new starts, by hand or by schedule.
 	for _, p := range []string{"/chat", "/trial"} {
-		if code, e := w.try("POST", home+p, M{"text": "x"}); code != 409 || !strings.Contains(str(e, "error", "message"), "预算已用完") {
+		if code, e := w.try("POST", home+p, M{"text": "x"}); code != 409 || !strings.Contains(str(e, "error", "message"), "已达本月预算上限") {
 			t.Fatal(p, code, e)
 		}
 	}

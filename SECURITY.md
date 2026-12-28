@@ -11,7 +11,7 @@ What LivingRoom does:
 - **Permissions** are one setting that LivingRoom enforces for every engine. A new resident may edit files in its own folder and the results folder; commands and everything else wait for your approval. The maker of a file can suggest a looser setting but not apply it. Under Auto-run and Full access, commands run without asking. Codex never asks about its web search, commands that only read, or plugins and tools you set up in Codex yourself.
 - **The server listens on 127.0.0.1 only** and turns away requests from other websites.
 - **Keys** you type in are stored in `secrets.json` in LivingRoom's data folder, as plain text that only your account can read. They are never exported and never shown again. LivingRoom does not read the login files of the command line tools.
-- **Before a resident moves in**, “What this resident can do” lists the tools, addresses, commands, folders and schedules its files define. It does not prove who made the file, and it cannot tell what the agent will decide to do.
+- **Before a resident moves in**, “What it can do” lists the tools, addresses, commands, folders and schedules its files define. It does not prove who made the file, and it cannot tell what the agent will decide to do.
 - **Imports** leave out files that look like they hold secrets, and automations arrive switched off.
 
 The macOS installers are signed and notarized; the Windows installer is not signed. Download them only from this repository's releases page.

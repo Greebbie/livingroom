@@ -104,7 +104,7 @@ func (o Orca) folder(id string) (string, error) {
 			return filepath.Join(o.Dir, e.Name()), nil
 		}
 	}
-	return "", lang.Errorf("这个 bot 的文件不在本机")
+	return "", lang.Errorf("此 bot 的文件不在本机")
 }
 
 func (o Orca) Read(ctx context.Context, id string) (*Draft, error) {
@@ -119,7 +119,7 @@ func (o Orca) Read(ctx context.Context, id string) (*Draft, error) {
 		}
 	}
 	if bot == nil {
-		return nil, lang.Errorf("Orca 中没有这个 bot")
+		return nil, lang.Errorf("Orca 中没有此 bot")
 	}
 	dir, err := o.folder(id)
 	if err != nil {

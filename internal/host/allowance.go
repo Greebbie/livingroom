@@ -80,7 +80,11 @@ func (v *AllowanceView) sentence(now time.Time) string {
 	when, span := "", ""
 	if worst.ResetsAt != nil {
 		t := worst.ResetsAt.In(now.Location())
-		when = fmt.Sprintf("%s %d:%02d", comingDay(t, now), t.Hour(), t.Minute())
+		at := " "
+		if lang.En() {
+			at = " at "
+		}
+		when = fmt.Sprintf("%s%s%d:%02d", comingDay(t, now), at, t.Hour(), t.Minute())
 	}
 	switch m := worst.Minutes; {
 	case m == 7*24*60:
@@ -98,13 +102,13 @@ func (v *AllowanceView) sentence(now time.Time) string {
 	case !worst.Reached:
 		return lang.Sprintf("%s%s额度已使用 %d%%，%s 重置。", v.Title, span, *worst.Used, when)
 	case span == "" && when == "":
-		return lang.Sprintf("%s 有一项额度已用完。", v.Title)
+		return lang.Sprintf("%s 有一项额度已达上限。", v.Title)
 	case span == "":
-		return lang.Sprintf("%s 有一项额度已用完，%s 重置。", v.Title, when)
+		return lang.Sprintf("%s 有一项额度已达上限，%s 重置。", v.Title, when)
 	case when == "":
-		return lang.Sprintf("%s%s额度已用完。", v.Title, span)
+		return lang.Sprintf("%s%s额度已达上限。", v.Title, span)
 	}
-	return lang.Sprintf("%s%s额度已用完，%s 重置。", v.Title, span, when)
+	return lang.Sprintf("%s%s额度已达上限，%s 重置。", v.Title, span, when)
 }
 
 func later(a, b *time.Time) bool { return a != nil && (b == nil || a.After(*b)) }

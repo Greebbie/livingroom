@@ -430,7 +430,7 @@ func fail(w http.ResponseWriter, err error) {
 	var he *host.Error
 	if !errors.As(err, &he) {
 		log.Printf("internal error: %v", err)
-		he = &host.Error{Code: "internal", Message: lang.T("LivingRoom 发生内部错误，详情见日志。")}
+		he = &host.Error{Code: "internal", Message: lang.T("LivingRoom 发生内部错误，详情请查看日志。")}
 	}
 	code := map[string]int{"bad_request": 400, "forbidden": 403, "no_token": 403, "not_found": 404, "conflict": 409, "too_large": 413}[he.Code]
 	if code == 0 {

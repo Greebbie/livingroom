@@ -5,6 +5,7 @@ package lang
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -50,8 +51,25 @@ func T(zh string) string {
 	return zh
 }
 
-func Sprintf(zh string, a ...any) string { return fmt.Sprintf(T(zh), a...) }
-func Errorf(zh string, a ...any) error   { return fmt.Errorf(T(zh), a...) }
+// one has the English for a count of exactly one, where it differs.
+var one = map[string]string{
+	"MEMORY.md（%d 条）":          "MEMORY.md (%d fact)",
+	"automations.md（%d 条无法识别）": "automations.md (%d unreadable entry)",
+	"已移除 %d 行疑似密钥的内容":          "Removed %d line that looks like a key",
+	"已提交 %d 次，核实时均未查到记录":       "Submitted %d time, but verification found no record",
+	"此前另有 %d 次未运行。":            "%d earlier run was also missed.",
+	"仍有 %d 位居民使用此连接。":          "Still used by %d resident.",
+}
+
+func format(zh string, a []any) string {
+	if s, ok := one[zh]; ok && english.Load() && slices.Contains(a, any(1)) {
+		return s
+	}
+	return T(zh)
+}
+
+func Sprintf(zh string, a ...any) string { return fmt.Sprintf(format(zh, a), a...) }
+func Errorf(zh string, a ...any) error   { return fmt.Errorf(format(zh, a), a...) }
 
 // Error is an error worth comparing with; it is put into words when it is read.
 type Error string

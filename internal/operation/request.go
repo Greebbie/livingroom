@@ -158,7 +158,7 @@ func (e *Engine) send(ctx context.Context, h *pack.HTTPStep, c *pack.CmdStep, v 
 	if c != nil {
 		if _, err := e.command(ctx, c, v); err != nil {
 			if errors.Is(err, exec.ErrNotFound) {
-				return rejected, lang.T("本机没有 ") + c.Args[0]
+				return rejected, lang.T("本机未找到 ") + c.Args[0]
 			}
 			if errors.Is(err, quiet.ErrArguments) {
 				return rejected, lang.Sprintf("内容中有换行，无法安全地传递给 %s，命令未执行", c.Args[0])

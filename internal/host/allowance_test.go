@@ -66,7 +66,7 @@ func TestARunThatTheAllowanceEnds(t *testing.T) {
 	w.do("POST", "/api/residents/"+r+"/chat", M{"text": "写"})
 	w.idle(r)
 	m := w.of(r, "failure")
-	if len(m) != 1 || !strings.Contains(str(m[0], "body"), "剧本 5 小时额度已用完，今天 14:00 重置。") || strings.Contains(str(m[0], "body"), "429") {
+	if len(m) != 1 || !strings.Contains(str(m[0], "body"), "剧本 5 小时额度已达上限，今天 14:00 重置。") || strings.Contains(str(m[0], "body"), "429") {
 		t.Fatal(m)
 	}
 	if get(w.do("GET", "/api/residents/"+r, nil), "settings", "allowance", "windows", 0, "used") != nil {
@@ -74,7 +74,7 @@ func TestARunThatTheAllowanceEnds(t *testing.T) {
 	}
 	defer lang.Set(lang.Chinese)
 	w.do("PATCH", "/api/settings", M{"language": "en"})
-	if s := str(w.do("GET", "/api/residents/"+r, nil), "resident", "limit"); s != "剧本's 5-hour limit is reached. It resets today 14:00." {
+	if s := str(w.do("GET", "/api/residents/"+r, nil), "resident", "limit"); s != "剧本 5-hour limit reached. Resets today at 14:00." {
 		t.Fatal(s)
 	}
 }

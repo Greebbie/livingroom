@@ -11,7 +11,7 @@
   {
     "id": "weekly_review",
     "name": "Weekly review",
-    "prompt": "Write the review of this week. First read skills/weekly/SKILL.md, follow its steps, then deliver it.",
+    "prompt": "Write this week's review. First read skills/weekly/SKILL.md, follow its steps, then deliver it.",
     "cron": "0 17 * * 5",
     "timezone": "",
     "enabled": false,

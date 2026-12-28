@@ -152,7 +152,7 @@ There are five sources. All of them end in the home of section 3:
 
 - First comes a table: ready, needs reconnection, not included. Nothing is written to disk before "Move in" is clicked.
 - Schedules always arrive switched off. Keys and sign-ins are never imported, and files that look like keys stay where they are.
-- The move-in screen has a folded row, "What this resident can do". It lists everything the files define: the MCP servers and commands that would be started, the addresses each external action connects to, the schedule and the folders it watches. A `.resident` file carries no signature of its maker, and the screen says that the maker is not verified.
+- The move-in screen has a folded row, "What it can do". It lists everything the files define: the MCP servers and commands that would be started, the addresses each external action connects to, the schedule and the folders it watches. A `.resident` file carries no signature of its maker, and the screen says that the maker is not verified.
 - A `.resident` can bring a few blanks to fill in when moving in. The answers go into `MEMORY.md`.
 - An export is a `.resident`, or a folder that Orca can read directly. Neither holds keys, chats or results; memory is left out unless selected.
 

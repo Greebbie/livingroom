@@ -80,7 +80,7 @@ function render() {
   if (view) { cls = 'open'; kids = VIEWS[view.name](); }
   else if (empty || notice || down) { cls = 'strip'; kids = notice || down ? [] : [h('p.strip-line', null, t`房间暂无居民。点击房门，让第一位居民入住。`)]; }
   const line = down ? t`与后台的连接已断开，正在重新连接。` : notice;
-  if (line) kids = [h('div.notice', { role: 'status' }, h('span', null, line), !down && h('button.quiet', { onclick: () => { notice = ''; render(); } }, t`好`)), ...kids];
+  if (line) kids = [h('div.notice', { role: 'status' }, h('span', null, line), !down && h('button.quiet', { onclick: () => { notice = ''; render(); } }, t`确定`)), ...kids];
   kids = kids.flat(9).filter(Boolean);
 
   const name = view ? [view.name, view.id, view.tab, view.source].join() : '';
@@ -243,7 +243,7 @@ function doc() {
       h('h1.grow', null, d.title), closeBtn()),
     h('div.body', { 'data-scroll': 'doc' },
       content === undefined ? null : content === null ? h('p', null, d.summary || t`无法在此显示这个文件。`) : markdown(content),
-      h('p.small', null, d.saved_to ? t`已保存至 ${d.saved_to}` : t`仅保存在 LivingRoom 中。`, '  ',
+      h('p.small', null, d.saved_to ? t`已保存至 ${d.saved_to}` : t`仅保存在 LivingRoom 中`, '  ',
         h('a', { href: api.rawUrl(d.id), download: d.file_name }, t`下载`))),
     r && sayLine(r, { id: d.message_id || message?.id, title: d.title }, () => {}),
   ];

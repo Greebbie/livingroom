@@ -74,7 +74,7 @@ export class Roster {
     const n = list.length, waiting = list.some(a => a.mark);
     if (this.tab.firstElementChild.textContent !== String(n)) this.tab.firstElementChild.textContent = n;
     this.root.classList.toggle('waits', waiting);
-    this.tab.setAttribute('aria-label', waiting ? t`名册，${n} 位居民，有待处理事项` : t`名册，${n} 位居民`);
+    this.tab.setAttribute('aria-label', waiting ? t`名册：${n} 位居民，有待处理事项` : t`名册：${n} 位居民`);
     // Once, when the shelf first gets longer than the room, it shows that it is there.
     if (this.room.max > 0 && !this.memory.get('roster-shown')) { this.memory.set('roster-shown', '1'); if (!this.open) { this.open = changed = true; } }
     if (changed) this.fit();

@@ -115,3 +115,21 @@ func TestPick(t *testing.T) {
 		t.Fatal(Weekday(3))
 	}
 }
+
+func TestCounts(t *testing.T) {
+	for zh, s := range one {
+		if en[zh] == "" || !slices.Equal(verbs(zh), verbs(s)) {
+			t.Errorf("%q does not go with %q", s, zh)
+		}
+	}
+	defer Set(Chinese)
+	Set(English)
+	const zh = "仍有 %d 位居民使用此连接。"
+	if a, b := Sprintf(zh, 1), Errorf(zh, 2).Error(); a != "Still used by 1 resident." || b != "Still used by 2 residents." {
+		t.Error(a, b)
+	}
+	Set(Chinese)
+	if s := Sprintf(zh, 1); s != "仍有 1 位居民使用此连接。" {
+		t.Error(s)
+	}
+}

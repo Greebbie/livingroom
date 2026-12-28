@@ -224,7 +224,7 @@ func TestEditsDuringARunSurvive(t *testing.T) {
 	run := func() { w.do("POST", "/api/residents/"+r+"/chat", M{"text": "x"}); <-enter }
 	run()
 	w.edit(r, "SOUL.md", func(s string) string { return s + "\n外面写的一句。\n" })
-	w.edit(r, "skills/minutes/SKILL.md", swap("照下面的模板", "照新的格式"))
+	w.edit(r, "skills/minutes/SKILL.md", swap("按下面的模板", "照新的格式"))
 	w.do("PATCH", "/api/automations/"+str(w.automations(r)[0], "id"), M{"name": "主人改的"})
 	w.do("PATCH", "/api/residents/"+r+"/skills/follow-up", M{"enabled": false})
 	leave <- true

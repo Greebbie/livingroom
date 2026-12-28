@@ -26,11 +26,11 @@ export const hm = d => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0'
 export function upcoming(iso, now) {
   const d = new Date(iso), n = dayDiff(d, now);
   if (n === 0) return t`今天 ${hm(d)}`;
-  if (n === 1) return d.getHours() < 11 ? t`明早 ${hm(d)}` : t`明天 ${hm(d)}`;
+  if (n === 1) return t`明天 ${hm(d)}`;
   if (n > 1 && n < 7) return `${named(d, { weekday: 'short' })} ${hm(d)}`;
   return `${monthDay(d)} ${hm(d)}`;
 }
-// For a time that stands alone, as "tomorrow 8:00" does not in English.
+// For a time that stands alone, as "tomorrow at 8:00" does not in English.
 export const first = s => s && s[0].toUpperCase() + s.slice(1);
 export function past(iso, now) {
   const d = new Date(iso), n = dayDiff(now, d);

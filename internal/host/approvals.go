@@ -158,7 +158,7 @@ func buttons(mode string) []store.MessageAction {
 	out := []store.MessageAction{{Key: "allow", Label: lang.T("允许一次"), Style: "primary"},
 		{Key: "always", Label: lang.T("本次运行均允许"), Style: "secondary"}, {Key: "deny", Label: lang.T("拒绝"), Style: "secondary"}}
 	if !executor.Looser(mode) {
-		out = append(out, store.MessageAction{Key: "auto", Label: lang.T("不再逐次询问：将这位居民改为自动运行"), Style: "text"})
+		out = append(out, store.MessageAction{Key: "auto", Label: lang.T("改为自动运行"), Style: "text"})
 	}
 	return out
 }

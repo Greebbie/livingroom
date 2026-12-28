@@ -3,13 +3,13 @@
   "title": "Create ticket",
   "service": "tickets",
   "confirm_label": "Create ticket",
-  "decline_label": "Not now",
+  "decline_label": "Decline",
   "done": "Ticket created: {{result.id}}",
   "fields": {
     "customer": {
       "label": "Customer",
       "required": true,
-      "hint": "Which customer"
+      "hint": "Customer name"
     },
     "device": {
       "label": "Device",
@@ -84,7 +84,7 @@
     {
       "name": "link_minutes",
       "title": "Add the ticket link to the minutes",
-      "failed_text": "The minutes were not updated",
+      "failed_text": "Minutes not updated",
       "file_append": {
         "root": "{{delivery_dir}}",
         "path": "{{minutes_file}}",

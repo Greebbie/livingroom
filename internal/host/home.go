@@ -411,7 +411,7 @@ func instructions(r *store.Resident, files map[string][]byte, root *os.Root, act
 	mem, _ := root.ReadFile("MEMORY.md")
 	text, cut := newest(strings.ToValidUTF8(string(mem), ""))
 	if text == "" {
-		text = lang.T("（MEMORY.md 还是空的）")
+		text = lang.T("（MEMORY.md 为空）")
 	}
 	b.WriteString(text + "\n")
 	if cut {

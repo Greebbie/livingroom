@@ -286,7 +286,7 @@ func (h *Host) checkModel(in *ModelInput, connected bool, baseURL string) error 
 		return bad("opencode 的模型格式为 服务商/模型，例如 deepseek/deepseek-flash。")
 	}
 	if baseURL != "" && in.Model == "" {
-		return bad("使用自己的模型服务时，请填写模型名称。")
+		return bad("使用自选模型服务时，请填写模型名称。")
 	}
 	return nil
 }

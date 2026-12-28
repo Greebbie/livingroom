@@ -336,7 +336,7 @@ func (h *Host) writable(id, file string) error {
 	h.homeMu.Lock()
 	defer h.homeMu.Unlock()
 	if p := h.problems[id][file]; p != "" {
-		return conflict("%s 格式有误：%s。请先修正这个文件。", file, p)
+		return conflict("%s 格式有误：%s。请先修正该文件。", file, p)
 	}
 	return nil
 }

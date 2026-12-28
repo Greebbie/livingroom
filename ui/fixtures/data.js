@@ -46,17 +46,17 @@ const BRIEF = `# 12 月 26 日行业简报
 
 两家国产厂商将 14 和 17 型号的报价下调约 10%，交期由六周缩短至四周。
 
-- 与我们的关系：一季度备货可推迟两周再决定。
+- 影响：一季度备货可推迟两周再决定。
 - 来源：[厂商公告](https://example.com/a)，2026-12-25 发布
 
 ## 2. 一家同行公布了装配线的节拍数据
 
 单台装配时间从 52 分钟降至 41 分钟，主要节省在力矩复检环节。
 
-- 与我们的关系：我们同样有复检环节，但做法不同。
+- 影响：我们同样有复检环节，但做法不同。
 - 来源：[公开课讲义](https://example.com/b)，2026-12-25 发布
 
-## 仍值得关注的较早消息
+## 较早动态
 
 ### 3. 12 月 11 日：协作机器人新标准开始征求意见
 
@@ -71,15 +71,15 @@ const BRIEF = `# 12 月 26 日行业简报
 const delivery = { id: 'd_1', resident_id: 'yan', run_id: 'u_1', message_id: 'm_brief', title: '12 月 26 日简报', summary: '三件要事，其中两件与我们相关。', file_name: 'brief-1226.md', mime: 'text/markdown', size: 2314, trial: false, saved_to: '/Users/me/Documents/小研/brief-1226.md', created_at: at(8, 6) };
 
 const brief = o => msg('m_brief', 'yan', 'delivery', '12 月 26 日简报', '今天查阅了 14 个来源，选出三件要事，其中两件与我们相关。一个来源未能打开。', {
-  delivery, actions: [{ ...act('b1', '查看今日简报', 'primary'), open: true }, act('b2', '仅看与我们相关的'), act('b3', '重试未打开的来源', 'text')], ...o,
+  delivery, actions: [{ ...act('b1', '查看今日简报', 'primary'), open: true }, act('b2', '只看相关条目'), act('b3', '重试失败的来源', 'text')], ...o,
 });
 const ask = o => msg('m_ask', 'mi', 'ask', '是否为月亮齿轮厂创建工单？', '昨天的会议中，客户反映三号机主轴有异响，希望下周安排检查。纪要未注明负责人。', {
-  actions: [act('opt1', '选择负责人并预览工单', 'primary'), act('opt2', '查看纪要原文'), act('opt3', '暂不创建', 'text')],
+  actions: [act('opt1', '选择负责人并预览工单', 'primary'), act('opt2', '查看纪要原文'), act('opt3', '不执行', 'text')],
   section: 'waiting', needs_you: true, created_at: at(9, 2), ...o,
 });
 const permission = o => msg('m_perm', 'yan', 'permission', '运行命令', 'curl -s https://example.com/price.csv | head -20', {
-  actions: [act('allow', '允许一次', 'primary'), act('always', '本次运行均允许'), act('deny', '拒绝'), act('auto', '不再逐次询问：将这位居民改为自动运行', 'text')], section: 'waiting', needs_you: true, created_at: at(9, 40), ...o });
-const overBudget = msg('m_budget', 'yan', 'budget', '本月预算已用完', '本月已使用约 $20.40，上限为 $20。我已暂停新的任务，日程也不会运行。1 月 1 日重置。', {
+  actions: [act('allow', '允许一次', 'primary'), act('always', '本次运行均允许'), act('deny', '拒绝'), act('auto', '改为自动运行', 'text')], section: 'waiting', needs_you: true, created_at: at(9, 40), ...o });
+const overBudget = msg('m_budget', 'yan', 'budget', '本月预算已达上限', '本月已使用约 $20.40，上限为 $20。我已暂停新的任务，日程也不会运行。1 月 1 日重置。', {
   actions: [act('raise', '提高上限', 'primary', true), act('wait', '等待下月')], section: 'waiting', needs_you: true, created_at: at(9, 50) });
 const note = msg('m_note', 'zhang', 'note', '昨日对账推迟 40 分钟完成', '电脑在 17:00 处于睡眠状态，我在 17:40 补运行了一次。账目已核对平衡。', { created_at: at(17, 44, -1) });
 const old = [
@@ -98,9 +98,9 @@ const op = (state, o = {}) => ({
   created_at: at(9, 4), confirmed_at: null, finished_at: null, ...o,
 });
 const RESULT = { id: 'SR-1042', url: 'https://tickets.example.com/SR-1042' };
-const opMsg = (operation, o = {}) => msg('m_op', 'mi', 'propose', '创建工单', '会议已确定负责人和截止日期。请确认以下内容，无误后我将创建工单。', {
+const opMsg = (operation, o = {}) => msg('m_op', 'mi', 'propose', '创建工单', '会议已确定负责人与截止日期。请确认以下内容，无误后我将创建工单。', {
   operation, section: 'waiting', needs_you: operation.state === 'proposed', created_at: at(9, 4), read_at: at(9, 4),
-  actions: operation.state === 'proposed' ? [act('confirm', '确认创建', 'primary'), act('decline', '暂不创建')] : [], ...o,
+  actions: operation.state === 'proposed' ? [act('confirm', '确认创建', 'primary'), act('decline', '不执行')] : [], ...o,
 });
 export const opDone = m => ({ ...m, section: 'earlier', needs_you: false, resolved_at: at(9, 5), actions: [], operation: op('succeeded', {
   result: RESULT, summary: '工单已创建，编号 SR-1042。', followups: [{ name: 'link_minutes', title: '将工单链接添加到纪要', state: 'succeeded', reason: '' }] }) });
@@ -134,7 +134,7 @@ const detail = {
     runs: [
       run('u_1', 'automation', '每日简报', 'done', at(8), at(8, 6)),
       run('u_0', 'chat', '', 'done', at(16, 12, -1), at(16, 15, -1)),
-      run('u_x', 'automation', '每日简报', 'interrupted', at(8, 0, -2), at(8, 1, -2), '电脑曾重启，稍后已补运行')],
+      run('u_x', 'automation', '每日简报', 'interrupted', at(8, 0, -2), at(8, 1, -2), '电脑曾重启，已补运行')],
     deliveries: [delivery],
   },
 };
@@ -176,12 +176,12 @@ const can = (what, detail) => ({ what, detail });
 export const PREVIEWS = {
   new: { source: 'new', name: '小记', purpose: '每晚将当天的支出整理成表。', appearance: LOOKS.he, blanks: [], services: [], connection: null, rows: [row('ready', '角色设定', 'SOUL.md，已创建初稿')] },
   resident: { source: 'resident', name: '小研', purpose: '我每天早上跟踪行业动态，整理成一页简报。', appearance: LOOKS.yan, connection: null, services: [],
-    blanks: [{ key: 'industry', label: '关注的行业', hint: '尽量具体', options: [], default: '', required: true }, { key: 'length', label: '简报篇幅', hint: '', options: ['一页', '半页', '仅三句话'], default: '一页', required: true }],
+    blanks: [{ key: 'industry', label: '关注的行业', hint: '例如：谐波减速器', options: [], default: '', required: true }, { key: 'length', label: '简报篇幅', hint: '', options: ['一页', '半页', '仅三句话'], default: '一页', required: true }],
     rows: [row('ready', '角色设定', 'SOUL.md'), row('ready', '技能', 'brief、weekly'), row('ready', '日程', '每日简报 · 每天 8:00 · 默认关闭'), row('ready', '日程', '每周小结 · 每周六 17:00 · 默认关闭')] },
   // A file somebody made from packs/zh/penny; the rows are worded as internal/importer words them.
   penny: { source: 'resident', name: '小秘', purpose: '我将会议记录整理成纪要，并跟进待办。', appearance: LOOKS.mi, connection: null,
     services: [{ name: 'tickets', title: '工单系统', base_url: '', needs_key: false }],
-    blanks: [{ key: 'people', label: '常见参会人', hint: '姓名和分工，以顿号分隔，可留空', options: [], default: '', required: false }, { key: 'style', label: '纪要详细程度', hint: '', options: ['仅结论和待办', '包含讨论过程'], default: '仅结论和待办', required: true }],
+    blanks: [{ key: 'people', label: '常见参会人', hint: '姓名和分工，以顿号分隔，选填', options: [], default: '', required: false }, { key: 'style', label: '纪要详细程度', hint: '', options: ['仅结论和待办', '包含讨论过程'], default: '仅结论和待办', required: true }],
     rows: [row('ready', '角色设定', '我将会议记录整理成纪要，并跟进待办。'), row('ready', '技能', 'follow-up、minutes'), row('ready', '日程', '整理会议记录 · “会议记录”有新文件时 · 默认关闭'), row('ready', '日程', '每周跟进 · 每周五 16:00 · 默认关闭'),
       row('ready', '外部操作', '创建工单 · 每次执行前确认'), row('reconnect', '外部系统', '工单系统，填写地址，可稍后补充')],
     abilities: [can('外部操作', '创建工单 · 确认后连接 “工单系统”（地址由你填写）'), can('日程', '整理会议记录 · “会议记录”有新文件时 · 监视成果位置中的“会议记录”'), can('日程', '每周跟进 · 每周五 16:00')] },
@@ -194,7 +194,7 @@ export const PREVIEWS = {
 const deepseek = row('reconnect', '模型服务', 'https://llm.example.com，需填写密钥');
 PREVIEWS.keyed = { ...PREVIEWS.penny, connection: { name: 'DeepSeek', base_url: 'https://llm.example.com' }, rows: [...PREVIEWS.penny.rows, deepseek], needs: 'deepseek-flash' };
 // Everything a file can bring, and a maker who would like it to be asked less.
-PREVIEWS.able = { ...PREVIEWS.penny, suggested_permission: 'auto', suggested_permission_reason: '每天要打开许多网页', abilities: [can('工具', 'notes · 开启后在本机运行 npx -y notes-server'), can('工具', 'ledger · 开启后连接 https://mcp.example.com'), ...PREVIEWS.penny.abilities] };
+PREVIEWS.able = { ...PREVIEWS.penny, suggested_permission: 'auto', suggested_permission_reason: '每日简报需打开多个公开网页', abilities: [can('工具', 'notes · 开启后在本机运行 npx -y notes-server'), can('工具', 'ledger · 开启后连接 https://mcp.example.com'), ...PREVIEWS.penny.abilities] };
 PREVIEWS.nameless = { ...PREVIEWS.keyed, needs: '' };
 PREVIEWS.much = { ...PREVIEWS.keyed, services: ['工单系统', '客户', '备件', '地址'].map((title, i) => ({ name: 's' + i, title, base_url: '', needs_key: true })),
   rows: [...PREVIEWS.penny.rows.slice(0, 5), ...['工单系统', '客户', '备件', '地址'].map(title => row('reconnect', '外部系统', title + '，填写地址和密钥，可稍后补充')), deepseek] };
@@ -205,7 +205,7 @@ const trio = [yan({ run: work('正在查看第 3 个来源') }), mi({ unread: 1 
 const box = [ask(), brief(), note, ...old];
 const card = extra => ({ residents: [yan({ unread: 0, role: '行业研究' }), mi(), zhang()], messages: [brief({ read_at: at(8, 30), section: 'waiting', needs_you: true }), answered, userSaid], view: { name: 'card', id: 'yan', ...extra } });
 // The week is used up, and the CLI did not say how far the other one is.
-const planOut = () => { const f = card({ tab: 'settings' }), limit = 'Claude Code 本周额度已用完，周四 9:00 重置。'; Object.assign(f.residents[0], { limit }); f.residents[2].limit = limit; f.allowance = { title: 'Claude Code', as_of: at(8, 6), windows: [{ minutes: 300, used: null, resets_at: at(13), reached: false }, { minutes: 10080, used: null, resets_at: at(9, 0, 5), reached: true }] }; return f; };
+const planOut = () => { const f = card({ tab: 'settings' }), limit = 'Claude Code 本周额度已达上限，周四 9:00 重置。'; Object.assign(f.residents[0], { limit }); f.residents[2].limit = limit; f.allowance = { title: 'Claude Code', as_of: at(8, 6), windows: [{ minutes: 300, used: null, resets_at: at(13), reached: false }, { minutes: 10080, used: null, resets_at: at(9, 0, 5), reached: true }] }; return f; };
 const movein = o => ({ residents: [], view: { name: 'movein', ...o } });
 const opView = m => ({ residents: [yan(), mi({ pending: m.needs_you ? 1 : 0, run: null }), zhang()], messages: [m], view: { name: 'card', id: 'mi' } });
 
@@ -224,7 +224,7 @@ const minuted = { ...run('u_m', 'automation', '整理会议记录', 'done', at(9
 // A normal morning: yesterday's brief, and today's not read yet.
 const robots = (id, day, body, o) => msg('m_r' + id, 'yan', 'delivery', `12 月 ${26 + day} 日 工业机器人简报`, body, {
   delivery: { ...delivery, id: day ? 'd_0' : 'd_1', message_id: 'm_r' + id, title: `12 月 ${26 + day} 日 工业机器人简报`, file_name: `简报 2026-12-${26 + day}.md`, saved_to: `/Users/me/Documents/小研/简报 2026-12-${26 + day}.md`, created_at: at(8, 6, day) },
-  actions: [{ ...act('b1', '查看全文', 'primary'), open: true }, act('b2', '仅看与我们相关的')], created_at: at(8, 6, day), ...o });
+  actions: [{ ...act('b1', '查看全文', 'primary'), open: true }, act('b2', '只看相关条目')], created_at: at(8, 6, day), ...o });
 const mornings = [robots('t', 0, '今日重点：谐波减速器报价下调约 10%，给月亮齿轮厂的报价可重新核算。另外两件：一家同行公布了装配节拍数据；协作机器人新标准开始征求意见。'),
   robots('y', -1, '今日重点：伺服电机交期延长至八周，月亮齿轮厂的备件需提前下单。另外两件：行业协会发布年度出货量；一家同行在苏州设立服务中心。', { read_at: at(8, 40, -1), section: 'earlier' })];
 const mornRuns = [{ ...run('u_1', 'automation', '每日简报', 'done', at(8), at(8, 6)), cost: { usd: .06, estimated: true, tokens_in: 51200, tokens_out: 2100, tokens_cached: 30000 } }, { ...run('u_0', 'automation', '每日简报', 'done', at(8, 0, -1), at(8, 7, -1)), cost: { usd: .05, estimated: true, tokens_in: 46800, tokens_out: 1900, tokens_cached: 28000 } }];

@@ -5,7 +5,6 @@ package importer
 
 import (
 	"encoding/json"
-	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -48,9 +47,10 @@ type Draft struct {
 var kinds = map[string]string{"日程": "automation", "外部系统": "service", "模型服务": "connection"}
 
 func (d *Draft) add(group, what, detail string, a ...any) {
-	detail = lang.T(detail)
-	if len(a) > 0 {
-		detail = fmt.Sprintf(detail, a...)
+	if len(a) == 0 {
+		detail = lang.T(detail)
+	} else {
+		detail = lang.Sprintf(detail, a...)
 	}
 	d.Rows = append(d.Rows, Row{group, kinds[what], lang.T(what), detail})
 }
@@ -88,7 +88,7 @@ func (d *Draft) finish() *Draft {
 	}
 	sort.Strings(topics)
 	if n, _ := Facts(string(h.Files["MEMORY.md"])); n > 0 || h.Files["MEMORY.md"] != nil {
-		d.add(Ready, "记忆", "MEMORY.md，%d 条", n)
+		d.add(Ready, "记忆", "MEMORY.md（%d 条）", n)
 	}
 	if len(topics) > 0 {
 		d.add(Ready, "记忆文件", "%s", list(topics))
@@ -148,7 +148,7 @@ func (d *Draft) finish() *Draft {
 		d.add(Left, "文件", "%s", list(slices.Compact(d.left)))
 	}
 	if d.scrubbed > 0 {
-		d.add(Left, "密钥", "已删除 %d 行疑似密钥的内容", d.scrubbed)
+		d.add(Left, "密钥", "已移除 %d 行疑似密钥的内容", d.scrubbed)
 	}
 	order := []string{Ready, Reconnect, Left}
 	slices.SortStableFunc(d.Rows, func(a, b Row) int { return slices.Index(order, a.Group) - slices.Index(order, b.Group) })
@@ -428,7 +428,7 @@ func (d *Draft) gather(files map[string][]byte, name string) (*Draft, error) {
 			as, bad := pack.ReadAutomationsMD(d.text(b))
 			h.Automations = append(h.Automations, as...)
 			if bad > 0 {
-				d.add(Left, "日程", "automations.md 中有 %d 条无法识别", bad)
+				d.add(Left, "日程", "automations.md（%d 条无法识别）", bad)
 			}
 		case n == "tools.json" || n == "mcp.json" || n == ".mcp.json":
 			d.tools(b, n)

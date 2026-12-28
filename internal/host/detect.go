@@ -183,7 +183,7 @@ func (h *Host) Install() InstallView {
 
 func (h *Host) StartInstall() (InstallView, error) {
 	if h.getter.Release.Version == "" {
-		return h.Install(), bad("没有适用于本机的 opencode 版本，请自行安装一款列出的运行引擎。")
+		return h.Install(), bad("当前平台暂无可用的 opencode 版本，请手动安装下列任一引擎。")
 	}
 	h.getter.Start(h.ctx)
 	return h.Install(), nil

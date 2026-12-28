@@ -53,7 +53,7 @@ Base: `http://127.0.0.1:4317`. Everything is JSON (UTF-8) unless stated.
 - `resting: true` with `rest_until: null` means "until told otherwise".
 - `next`: `null` if no automation is on, or resting without an end. It already accounts for rest, "skip today" and "postpone today".
 - `watching`: the name of a folder whose new files are work for this resident, `""` if there is none.
-- `limit`: a sentence, ready to be shown, when a limit of the subscription this resident works with is 90 % used or used up, otherwise `""`: `Codex 本周额度已用完，周四 9:00 重置。`
+- `limit`: a sentence, ready to be shown, when a limit of the subscription this resident works with is 90 % used or used up, otherwise `""`: `Codex 本周额度已达上限，周四 9:00 重置。`
 
 Pose (DESIGN §2.3), first match wins: `unread > 0` → front, solid dot; `pending > 0` → front, hollow ring; `run != null` → side, working; `resting` → asleep on a cushion; else sitting.
 
@@ -81,10 +81,10 @@ No two residents share `species` and `coat`, and no species comes back before al
   "run_id": "u_1",
   "kind": "propose",
   "title": "创建工单",
-  "body": "会议已确定负责人和截止日期。请确认以下内容，无误后我将创建工单。",
+  "body": "会议已确定负责人与截止日期。请确认以下内容，无误后我将创建工单。",
   "actions": [
     { "key": "confirm", "label": "确认创建", "style": "primary", "input": false, "open": false },
-    { "key": "decline", "label": "暂不创建", "style": "secondary", "input": false, "open": false }
+    { "key": "decline", "label": "不执行", "style": "secondary", "input": false, "open": false }
   ],
   "section": "waiting",
   "needs_you": true,

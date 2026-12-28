@@ -186,7 +186,7 @@ func TestHomeAsTheCLISeesIt(t *testing.T) {
 		if seen["CLAUDE.md"] != "@AGENTS.md\n" || seen[".claude/skills/minutes/SKILL.md"] != seen[".agents/skills/minutes/SKILL.md"] {
 			t.Fatal(seen)
 		}
-		for _, want := range []string{"## Never", "纪要详细程度：仅结论和待办", "create_ticket", "outbox/", "- minutes：把一份会议记录", `"action":"create_ticket"`, `"minutes_file":"〈来源纪要〉"`, w.out} {
+		for _, want := range []string{"## Never", "纪要详细程度：仅结论和待办", "create_ticket", "outbox/", "- minutes：将会议记录整理为纪要", `"action":"create_ticket"`, `"minutes_file":"〈来源纪要〉"`, w.out} {
 			if !strings.Contains(seen["AGENTS.md"], want) {
 				t.Errorf("AGENTS.md lacks %q", want)
 			}

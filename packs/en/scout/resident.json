@@ -3,7 +3,7 @@
   "name": "Scout",
   "role": "Researcher",
   "suggested_permission": "auto",
-  "suggested_permission_reason": "Scout opens many web pages",
+  "suggested_permission_reason": "The daily brief opens many public web pages",
   "appearance": {
     "species": "bear",
     "coat": "cream",
@@ -17,7 +17,7 @@
     {
       "key": "industry",
       "label": "Industry to follow",
-      "hint": "Be specific, such as “harmonic drives”",
+      "hint": "e.g. harmonic drives",
       "options": [],
       "default": "industrial robots",
       "required": true
@@ -25,7 +25,7 @@
     {
       "key": "business",
       "label": "Your business",
-      "hint": "One sentence, such as “We make harmonic drives for robot makers”",
+      "hint": "e.g. We make harmonic drives for robot makers",
       "options": [],
       "default": "",
       "required": false

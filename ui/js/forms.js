@@ -51,18 +51,18 @@ const PRICE = [['in', '输入'], ['out', '输出'], ['cached', '缓存']];
 export const priceRows = (prices = {}) => [...Object.entries(prices).map(([m, p]) => ({ model: m === '*' ? '' : m, in: p.in, out: p.out, cached: p.cached || '' })), { model: '' }];
 export function priceForm(keep, o, options, redraw) {
   const known = m => options.prices[m.trim().toLowerCase().split('/').pop()];
-  return h('div.prices', null, small(t`单价，美元/百万词元。留空则使用内置价目表。`), o.prices.map((p, i) => h('span.when', null,
-    text(`${keep}pm${i}`, p, 'model', { placeholder: t`型号，留空为全部`, 'aria-label': t`型号`, list: keep + 'pl', onchange: redraw }),
+  return h('div.prices', null, small(t`单价：美元/百万词元，留空使用内置单价。`), o.prices.map((p, i) => h('span.when', null,
+    text(`${keep}pm${i}`, p, 'model', { placeholder: t`模型名称（留空匹配全部）`, 'aria-label': t`模型名称`, list: keep + 'pl', onchange: redraw }),
     PRICE.map(([k, name]) => text(`${keep}p${k}${i}`, p, k, { inputmode: 'decimal', placeholder: `${t(name)} ${known(p.model)?.[k] ?? ''}`, 'aria-label': t`${t(name)}单价` })))),
   h('datalist', { id: keep + 'pl' }, Object.keys(options.prices).map(m => h('option', { value: m }))),
-  h('button.quiet', { type: 'button', onclick: () => { o.prices.push({ model: '' }); redraw(); } }, t`+ 型号`));
+  h('button.quiet', { type: 'button', onclick: () => { o.prices.push({ model: '' }); redraw(); } }, t`+ 模型`));
 }
 export function priced(o) {
   const prices = {};
   for (const p of o.prices) {
     const v = PRICE.map(([k]) => String(p[k] ?? '').trim());
     if (!v.some(Boolean)) continue;
-    if (!v[0] || !v[1] || !v.every(x => +x >= 0)) throw new Error(t`请填写输入和输出单价，单位为美元/百万词元。`);
+    if (!v[0] || !v[1] || !v.every(x => +x >= 0)) throw new Error(t`请填写输入和输出单价（美元/百万词元）。`);
     prices[p.model.trim() || '*'] = { in: +v[0], out: +v[1], ...(v[2] && { cached: +v[2] }) };
   }
   return { prices };
@@ -79,11 +79,11 @@ const lookAgain = c => h('button.b3', { type: 'button', 'data-act': 'recheck', d
 // A CLI signs in by itself. In the desktop app one press opens a terminal that
 // does it; in a browser the command can be copied.
 const signIn = (ex, c) => shell.on ? h('button.b1', { type: 'button', 'data-act': 'signin', onclick: () => c.signIn(ex.name) }, t`登录`)
-  : h('button.b3', { type: 'button', 'data-act': 'copylogin', onclick: () => navigator.clipboard.writeText(ex.sign_in).then(() => c.say(t`命令已复制。`), () => c.say(t`浏览器不允许复制，请手动选中命令并复制。`)) }, t`复制命令`);
+  : h('button.b3', { type: 'button', 'data-act': 'copylogin', onclick: () => navigator.clipboard.writeText(ex.sign_in).then(() => c.say(t`命令已复制。`), () => c.say(t`浏览器禁止自动复制，请手动复制命令。`)) }, t`复制命令`);
 const installing = i => i.state === 'downloading' || i.state === 'checking', cutShort = i => i.state === 'failed' || i.state === 'stopped';
 function installer(i, c, ...more) {
   return h('div.btns', null, installing(i) ? [h('progress', { max: i.size, value: String(i.done), 'aria-label': t`下载进度` }), small(i.state === 'checking' ? t`正在校验并解压…` : `${mb(i.done)} / ${mb(i.size)} MB`), i.state === 'downloading' && h('button.quiet', { type: 'button', 'data-act': 'stop', onclick: () => c.install(false) }, t`暂停下载`), i.source && small(t`正在从 ${i.source} 下载`)]
-    : [h('button.b1', { type: 'button', 'data-act': 'install', onclick: () => c.install(true) }, i.done ? t`继续下载` : t`安装 opencode（${mb(i.size)} MB）`), cutShort(i) && [small(i.message || t`已暂停，已下载 ${mb(i.done)} MB`), ownFile(c)], more]);
+    : [h('button.b1', { type: 'button', 'data-act': 'install', onclick: () => c.install(true) }, i.done ? t`继续下载` : t`安装 opencode（${mb(i.size)} MB）`), cutShort(i) && [small(i.message || t`已暂停（${mb(i.done)} MB）`), ownFile(c)], more]);
 }
 // The same archive, from somebody who could download it.
 function ownFile(c) {
@@ -101,7 +101,7 @@ const nameOf = (d, options) => d.connection_id === 'new' ? d.name.trim() || d.ba
 export function trouble(d, options, c, k, keyElsewhere) {
   const ex = options.executors.find(e => e.name === d.executor), own = d.connection_id !== '', i = options.install;
   const go = key => h('button.b3', { type: 'button', 'data-act': 'fill', onclick: () => document.querySelector(`[data-keep="${k}${key}"]`)?.focus() }, t`填写`);
-  if (!options.executors.some(e => e.available)) return i.offered ? { say: t`本机尚未安装可用的运行引擎，可安装免费的 opencode。`, act: installer(i, c) } : { say: t`本机尚未安装可用的运行引擎，请先安装下列任意一款。`, act: lookAgain(c) };
+  if (!options.executors.some(e => e.available)) return i.offered ? { say: t`本机尚未安装可用的运行引擎，可安装免费的 opencode。`, act: installer(i, c) } : { say: t`本机尚未安装可用的运行引擎，请先安装下列任一引擎。`, act: lookAgain(c) };
   if (!own && ex?.signed_in === 'no' && !ex.free) return { say: ex.sign_in && !shell.on ? [t`${ex.title} 尚未登录。请在终端中运行 `, h('code', null, ex.sign_in), t` 登录。`] : t`${ex.title} 尚未登录。`, act: [ex.sign_in && signIn(ex, c), lookAgain(c)], signIn: true };
   const base = d.connection_id === 'new' ? d.base_url.trim() : options.connections.find(x => x.id === d.connection_id)?.base_url;
   if (own && !d.model.trim() && (base || d.executor === 'opencode')) return { say: t`请填写 ${nameOf(d, options)} 使用的模型。`, act: go('model') };
@@ -120,9 +120,9 @@ function readiness(d, options, c, told) {
   const ex = options.executors.find(e => e.name === d.executor), none = !options.executors.some(e => e.available), i = options.install;
   const own = d.connection_id !== '';
   return h('div.ready' + (none ? '.none' : ''), null,
-    none && !told && h('p', null, h('b', null, t`本机尚未安装可用的运行引擎。`), i.offered ? t` 可安装 opencode，自带免费模型，无需注册。` : t` 请安装下列任意一款。`),
+    none && !told && h('p', null, h('b', null, t`本机尚未安装可用的运行引擎。`), i.offered ? t` 可安装 opencode，自带免费模型，无需注册。` : t` 请安装下列任一引擎。`),
     !none && ex && !told?.signIn && h('div.btns', null, h('p' + (ex.available && (own || ex.signed_in !== 'no' || ex.free) ? '.small' : '.why'), null, own ? t`使用自选服务和密钥` : ex.note,
-      !own && ex.sign_in && !shell.on && [ex.signed_in === 'no' ? t`。如需登录，请在终端中运行 ` : t`。如尚未登录，请在终端中运行 `, h('code', null, ex.sign_in)]), !own && ex.sign_in && signIn(ex, c), lookAgain(c)),
+      !own && ex.sign_in && !shell.on && [ex.signed_in === 'no' ? t`。如需登录，请在终端运行：` : t`。如尚未登录，请在终端运行：`, h('code', null, ex.sign_in)]), !own && ex.sign_in && signIn(ex, c), lookAgain(c)),
     !none && ex?.free && !own && ex.signed_in === 'no' && h('p.small', null, t`部分免费模型会保留你发送的内容，请勿用于处理内部资料。`),
     none && told && i.offered && h('div.btns', null, lookAgain(c)),
     !(none && told) && (none && i.offered || installing(i) || cutShort(i)) && installer(i, c, none && lookAgain(c)),
@@ -144,9 +144,9 @@ export function modelForm(d, options, redraw, k = 'md', c, told) {
     line(t`连接`, pick(k + 'co', d.connection_id, [['', t`本机登录`], ...options.connections.map(c => [c.id, c.name]), ['new', t`其他服务（使用密钥）…`]], set('connection_id'))),
     readiness(d, options, c, told),
     d.connection_id === 'new' && [
-      line(t`服务地址`, text(k + 'url', d, 'base_url', { placeholder: t`https://…，留空则使用官方服务` })),
+      line(t`服务地址`, text(k + 'url', d, 'base_url', { placeholder: t`https://…（留空使用官方服务）` })),
       line(t`密钥`, secret(k + 'key', d, 'api_key', t`仅保存在本机`, live)),
-      line(t`名称`, text(k + 'nm', d, 'name', { placeholder: t`留空则使用地址` })), priceForm(k, d, options, redraw)]);
+      line(t`名称`, text(k + 'nm', d, 'name', { placeholder: t`默认使用地址` })), priceForm(k, d, options, redraw)]);
 }
 
 // ---- times ----
@@ -175,6 +175,6 @@ export function whenForm(d, redraw, k) {
     pick(k + 'kind', d.kind, [['day', t`每天`], ['work', t`工作日`], ['week', t`每周`], ['month', t`每月`], ['cron', t`自定义时间`], ['folder', t`新文件`]], v => { if (v === 'cron') d.cron = d.kind === 'folder' ? '0 8 * * *' : toCron(d); set('kind')(v); }),
     d.kind === 'week' && pick(k + 'dow', d.dow, [1, 2, 3, 4, 5, 6, 0].map(i => [String(i), t(WEEK[i])]), set('dow')),
     d.kind === 'month' && pick(k + 'dom', d.dom, Array.from({ length: 31 }, (_, i) => [String(i + 1), t`${i + 1} 日`]), set('dom')),
-    d.kind === 'folder' ? text(k + 'match', d, 'match', { placeholder: t`文件名，例如 *.md；留空为全部`, 'aria-label': t`文件名` })
-      : d.kind === 'cron' ? text(k + 'cron', d, 'cron', { placeholder: t`分 时 日 月 周，例如 0 8 * * 1-5` }) : h('input', { type: 'time', 'data-keep': k + 'time', required: true, value: d.time, oninput: ev => { d.time = ev.target.value; } }));
+    d.kind === 'folder' ? text(k + 'match', d, 'match', { placeholder: t`文件名，如 *.md（留空匹配全部）`, 'aria-label': t`文件名` })
+      : d.kind === 'cron' ? text(k + 'cron', d, 'cron', { placeholder: t`分 时 日 月 周，如 0 8 * * 1-5` }) : h('input', { type: 'time', 'data-keep': k + 'time', required: true, value: d.time, oninput: ev => { d.time = ev.target.value; } }));
 }

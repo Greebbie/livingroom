@@ -370,7 +370,7 @@ func (e *Engine) Handled(id string) (*store.Operation, error) {
 		}
 		now := e.clk.Now()
 		o.HandledAt = &now
-		o.Log = append(o.Log, store.LogEntry{At: now, State: o.State, Detail: lang.T("已由你处理")})
+		o.Log = append(o.Log, store.LogEntry{At: now, State: o.State, Detail: lang.T("已手动处理")})
 		return true, nil
 	})
 	if ok {
@@ -522,7 +522,7 @@ func (e *Engine) verify(o *store.Operation, fz *frozen, v vars) error {
 			o.Result = &store.Result{} // it was taken, but there is no number we could vouch for
 			e.mark(o, Succeeded, "")
 		} else {
-			e.mark(o, NeedsHuman, lang.T("无法确定是否已提交，此操作也不支持核实。未重复提交"))
+			e.mark(o, NeedsHuman, lang.T("无法确认提交状态，且此操作不支持核实，未重复提交"))
 		}
 		return e.save(o)
 	}
@@ -535,9 +535,9 @@ func (e *Engine) verify(o *store.Operation, fz *frozen, v vars) error {
 		o.Result = res
 		e.mark(o, Succeeded, "")
 	case state == unclear:
-		e.mark(o, NeedsHuman, lang.Sprintf("%s。未重复提交", why))
+		e.mark(o, NeedsHuman, lang.Sprintf("%s，未重复提交", why))
 	case o.Outcome == string(accepted):
-		e.mark(o, NeedsHuman, lang.T("对方系统表示已接收，但核实时未查到。未重复提交"))
+		e.mark(o, NeedsHuman, lang.T("对方系统返回成功，但核实时未查到记录，未重复提交"))
 	case o.Round >= maxRounds:
 		e.mark(o, Failed, lang.Sprintf("已提交 %d 次，核实时均未查到记录", o.Round))
 	default:

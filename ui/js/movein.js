@@ -117,17 +117,17 @@ function table(v, p, c, m) {
 // What is in the files, for whoever wants to know before saying yes: one line until it is asked for.
 function does(v, p, c) {
   if (!p.abilities.length && !p.unverified) return null;
-  return [h('div.mode-row', null, h('p', null, t`居民可执行的操作`, p.unverified && t` · 制作者身份未经验证`), h('button.quiet', { type: 'button', 'data-act': 'does', 'aria-expanded': String(v.does), 'aria-label': t`查看居民可执行的操作`, onclick: () => { v.does = !v.does; c.render(); } }, v.does ? t`收起` : t`查看`)),
-    v.does && h('div.does', null, p.unverified && h('p', null, t`请仅在信任发送者时入住。`), !p.abilities.length && h('p', null, t`无`),
+  return [h('div.mode-row', null, h('p', null, t`可执行的操作`, p.unverified && t` · 制作者身份未经验证`), h('button.quiet', { type: 'button', 'data-act': 'does', 'aria-expanded': String(v.does), 'aria-label': t`查看可执行的操作`, onclick: () => { v.does = !v.does; c.render(); } }, v.does ? t`收起` : t`查看`)),
+    v.does && h('div.does', null, p.unverified && h('p', null, t`请仅让来源可信的居民入住。`), !p.abilities.length && h('p', null, t`无`),
       p.abilities.length > 0 && h('table.rows', null, h('tbody', null, p.abilities.map((a, i) => { const first = p.abilities[i - 1]?.what !== a.what; return h('tr' + (first ? '.top' : ''), null, h('th', { scope: 'row' }, first && a.what), h('td', null, a.detail)); }))))];
 }
-const service = (v, s) => [h('label', null, h('span', null, s.title), text('s' + s.name, v.form.services[s.name], 'base_url', { 'aria-label': t`${s.title} 的地址`, placeholder: t`网址，可稍后填写` })),
+const service = (v, s) => [h('label', null, h('span', null, s.title), text('s' + s.name, v.form.services[s.name], 'base_url', { 'aria-label': t`${s.title} 的地址`, placeholder: t`网址（可稍后填写）` })),
   s.needs_key && h('label', null, h('span'), secret('k' + s.name, v.form.services[s.name], 'api_key', t`密钥，仅保存在本机`, { 'aria-label': t`${s.title} 的密钥` }))];
 const connection = (v, s) => h('label', null, h('span', null, s.name || s.base_url), secret('ckey', v.model, 'api_key', t`密钥，仅保存在本机`, { required: true, 'aria-label': t`${s.name || s.base_url} 的密钥` }));
 
 function blanks(v, p, c) {
   const f = v.form;
   return h('div.need', null,
-    p.blanks.map(b => line(b.label, b.options.length ? pick('b' + b.key, f.blanks[b.key], b.options.map(o => [o, o]), x => { f.blanks[b.key] = x; }) : text('b' + b.key, f.blanks, b.key, { required: b.required, placeholder: b.hint || (b.required ? '' : t`可留空`) }))),
-    line(t`成果位置`, path('fd', f, 'dir', { redraw: c.render, title: t`成果位置`, placeholder: t`留空则仅保存在 LivingRoom 中` })));
+    p.blanks.map(b => line(b.label, b.options.length ? pick('b' + b.key, f.blanks[b.key], b.options.map(o => [o, o]), x => { f.blanks[b.key] = x; }) : text('b' + b.key, f.blanks, b.key, { required: b.required, placeholder: b.hint || (b.required ? '' : t`选填`) }))),
+    line(t`成果位置`, path('fd', f, 'dir', { redraw: c.render, title: t`成果位置`, placeholder: t`留空仅保存在 LivingRoom 中` })));
 }

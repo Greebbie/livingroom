@@ -230,7 +230,7 @@ func missedText(a *store.Automation, tm timing, due, now time.Time, others int) 
 	if a.Missed != "skip" {
 		return t + lang.Gap() + lang.T("现在补运行一次。")
 	}
-	t += lang.Gap() + lang.T("按照设置，本次跳过。")
+	t += lang.Gap() + lang.T("已按设置跳过本次运行。")
 	if sl, ok := tm.Next(now.In(tm.zone)); ok {
 		n := sl.At.In(now.Location())
 		t += lang.Gap() + lang.Sprintf("下次运行：%s %d:%02d。", dayText(n, now), n.Hour(), n.Minute())

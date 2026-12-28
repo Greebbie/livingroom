@@ -30,7 +30,7 @@ let transport = {
     const data = await res.json().catch(() => null);
     // No token yet, or the service behind the desktop app was replaced by a new one.
     if (data?.error?.code === 'no_token' && shell.on && !again) { await session(); return this.call(method, path, body, true); }
-    if (!res.ok) throw new Error(data?.error?.message || t`后台服务返回 ${res.status}，未说明原因。`);
+    if (!res.ok) throw new Error(data?.error?.message || t`后台服务返回 ${res.status}，未提供详情。`);
     return data;
   },
   events(on) {

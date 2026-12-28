@@ -2,7 +2,7 @@
   {
     "id": "day_end",
     "name": "Minutes",
-    "prompt": "There is a new file with meeting notes. First read skills/minutes/SKILL.md and follow its steps one by one: write the minutes and deliver them, propose a ticket for what needs one, and ask the user what was not clear.",
+    "prompt": "Process a new file of meeting notes. First read skills/minutes/SKILL.md and follow its steps one by one: write and deliver the minutes, propose a ticket where one is needed, and ask the user about anything unclear.",
     "on": {
       "folder": "Meeting notes",
       "match": ""
@@ -13,7 +13,7 @@
   {
     "id": "follow_up",
     "name": "Weekly follow-up",
-    "prompt": "Tell the user which to-dos are due or nearly due. First read skills/follow-up/SKILL.md and follow its steps.",
+    "prompt": "Report overdue and upcoming to-dos to the user. First read skills/follow-up/SKILL.md and follow its steps.",
     "cron": "0 16 * * 5",
     "timezone": "",
     "enabled": false,

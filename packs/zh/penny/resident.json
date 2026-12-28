@@ -23,7 +23,7 @@
     {
       "key": "people",
       "label": "常见参会人",
-      "hint": "姓名和分工，以顿号分隔，可留空",
+      "hint": "姓名和分工，以顿号分隔，选填",
       "options": [],
       "default": "",
       "required": false

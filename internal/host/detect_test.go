@@ -103,7 +103,7 @@ func TestGeminiIsGone(t *testing.T) {
 	}
 	fails("未找到 Gemini CLI（旧版）")
 	acptest.Install(t, "agy")
-	fails("Google 已用 Antigravity 取代它")
+	fails("Google 已将其替换为 Antigravity")
 }
 
 // A machine with nothing gets opencode with one press, into our own folder.

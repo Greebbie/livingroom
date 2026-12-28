@@ -210,7 +210,7 @@ func (h *Host) perform(ctx context.Context, run *store.Run, a *active) (executor
 	ex := h.executor(r.Agent)
 	if r.Agent == executor.Legacy && ex != nil && !ex.Available() {
 		if to := h.executor(executor.Successor); to != nil && to.Available() {
-			return res, lang.Errorf("本机已找不到 Gemini CLI，Google 已用 Antigravity 取代它。请在“设置”的“模型”中切换至 Antigravity")
+			return res, lang.Errorf("本机未找到 Gemini CLI，Google 已将其替换为 Antigravity。请在“设置”的“模型”中切换至 Antigravity")
 		}
 	}
 	if ex == nil {
@@ -818,7 +818,7 @@ func (h *Host) recoverRuns() error {
 				return err
 			}
 			if _, err := tx.AddMessage(failure(run, lang.T("运行中断"),
-				lang.Sprintf("“%s”运行途中 LivingRoom 退出。我没有自动重新运行，请决定是否重试。", title(run)), now)); err != nil {
+				lang.Sprintf("“%s”运行途中 LivingRoom 退出。我没有自动重新运行，请决定是否重新运行。", title(run)), now)); err != nil {
 				return err
 			}
 			_, err = tx.SetRun(run.ID, store.RunRunning, store.RunInterrupted, lang.T("LivingRoom 在运行途中退出"), now)

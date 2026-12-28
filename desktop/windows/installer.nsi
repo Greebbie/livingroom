@@ -38,15 +38,15 @@ VIAddVersionKey "LegalCopyright" "MIT"
 !insertmacro MUI_LANGUAGE "English"
 
 LangString InUse ${LANG_SIMPCHINESE} "LivingRoom 正在运行。请通过托盘图标退出，然后点击“重试”。"
-LangString InUse ${LANG_ENGLISH} "LivingRoom is still running. Quit it from its tray icon, then choose Retry."
+LangString InUse ${LANG_ENGLISH} "LivingRoom is still running. Quit it from the tray icon, then click Retry."
 LangString NeedX64 ${LANG_SIMPCHINESE} "LivingRoom 需要 64 位 Windows 10 或更高版本。"
 LangString NeedX64 ${LANG_ENGLISH} "LivingRoom needs 64-bit Windows 10 or later."
-LangString NoWebView ${LANG_SIMPCHINESE} "未能安装 LivingRoom 所需的 Microsoft Edge WebView2。请连接网络，然后重新运行安装程序。"
-LangString NoWebView ${LANG_ENGLISH} "Microsoft Edge WebView2, which LivingRoom needs, could not be installed. Connect to the internet and run this installer again."
+LangString NoWebView ${LANG_SIMPCHINESE} "未能安装 LivingRoom 所需的 Microsoft Edge WebView2。请联网后重新运行安装程序。"
+LangString NoWebView ${LANG_ENGLISH} "Could not install Microsoft Edge WebView2, required by LivingRoom. Connect to the internet and run the installer again."
 LangString PackType ${LANG_SIMPCHINESE} "LivingRoom 居民"
 LangString PackType ${LANG_ENGLISH} "LivingRoom resident"
-LangString DataStays ${LANG_SIMPCHINESE} "居民及其记录仍保留在 $APPDATA\LivingRoom。如不再需要，可手动删除。"
-LangString DataStays ${LANG_ENGLISH} "The residents and their records are still in $APPDATA\LivingRoom. Delete that folder yourself if you no longer need them."
+LangString DataStays ${LANG_SIMPCHINESE} "居民数据仍保留在 $APPDATA\LivingRoom。如不再需要，可手动删除。"
+LangString DataStays ${LANG_ENGLISH} "Resident data remains in $APPDATA\LivingRoom. Delete that folder manually if it is no longer needed."
 
 ; Asks a running copy to quit and waits until its file can be replaced.
 !macro CloseApp un

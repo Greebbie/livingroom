@@ -205,7 +205,7 @@ var (
 var (
 	errSlow error = lang.Error("连接过慢")
 	errCut  error = lang.Error("连接已断开")
-	errAway error = lang.Error("无法连接，或几乎没有收到数据")
+	errAway error = lang.Error("无法连接服务器，或传输停滞")
 )
 
 func (g *Getter) part(s Source) string {
@@ -227,7 +227,7 @@ func (g *Getter) kept(s Source) int64 {
 
 func (g *Getter) folder() error {
 	if g.Release.Version == "" {
-		return lang.Errorf("没有适用于本机的 opencode 版本")
+		return lang.Errorf("当前平台暂无可用的 opencode 版本")
 	}
 	if err := os.MkdirAll(filepath.Dir(Path(g.Dir)), 0o700); err != nil {
 		return lang.Errorf("无法创建文件夹：%w", err)

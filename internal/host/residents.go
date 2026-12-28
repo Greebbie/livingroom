@@ -1046,7 +1046,7 @@ func (h *Host) DeleteConnection(id string) error {
 			return or404(err, "这个模型连接")
 		}
 		if c.UsedBy > 0 {
-			return conflict("仍有 %d 位居民在使用此连接。", c.UsedBy)
+			return conflict("仍有 %d 位居民使用此连接。", c.UsedBy)
 		}
 		return tx.DeleteConnection(id)
 	}); err != nil {
@@ -1387,7 +1387,7 @@ func (h *Host) ExportFolder(id, dir string, memory bool) (string, error) {
 	}
 	p := filepath.Join(dir, name+"-export")
 	if err := pack.WriteFolder(p, files); errors.Is(err, os.ErrExist) {
-		return "", conflict("目标位置已有 %s-export。请更换位置，或先将其移走。", name)
+		return "", conflict("目标位置已有 %s-export。请更换文件夹，或先将其移走。", name)
 	} else if err != nil {
 		return "", bad("无法写入 %s。", p)
 	}

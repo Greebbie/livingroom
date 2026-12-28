@@ -34,7 +34,7 @@
       "hint": "",
       "options": [
         "Decisions and to-dos only",
-        "Include the discussion"
+        "Decisions, to-dos and discussion"
       ],
       "default": "Decisions and to-dos only",
       "required": true

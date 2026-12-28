@@ -11,7 +11,7 @@ Present: Morgan, Chen, Zoe
 ## To-dos
 
 - Check the noise in the spindle of machine 3 at Moonbeam Gears: Chen, by 2026-12-23
-- Send the new template to sales: owner to be decided, no date stated
+- Send the new template to sales: unassigned, no date stated
 
 ## Open points
 

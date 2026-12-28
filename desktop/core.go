@@ -197,7 +197,7 @@ func (c *core) call(method, path, ctype string, body []byte) ([]byte, http.Heade
 		if json.Unmarshal(b, &e) == nil && e.Error.Message != "" {
 			return nil, nil, errors.New(e.Error.Message)
 		}
-		return nil, nil, lang.Errorf("后台服务返回 %d，未说明原因。", res.StatusCode)
+		return nil, nil, lang.Errorf("后台服务返回 %d，未提供详情。", res.StatusCode)
 	}
 	return b, res.Header, nil
 }
