@@ -280,3 +280,21 @@ func TestProjectFolder(t *testing.T) {
 		t.Fatal(left)
 	}
 }
+
+func TestProjectSkillsStayInFolder(t *testing.T) {
+	dir, other := t.TempDir(), t.TempDir()
+	if err := os.MkdirAll(filepath.Join(other, "skills", "brief"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(other, "skills", "brief", "SKILL.md"), []byte("outside"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(other, filepath.Join(dir, ".agents")); err != nil {
+		t.Skip(err)
+	}
+	files := map[string][]byte{}
+	projectSkills(dir, files)
+	if len(files) != 0 {
+		t.Fatal(files)
+	}
+}

@@ -71,3 +71,28 @@ func TestRunWithoutAResult(t *testing.T) {
 		t.Fatal(m)
 	}
 }
+
+func TestRejectedDeliveryOffersRerun(t *testing.T) {
+	w := newWorld(t, clock.Real{})
+	r := w.moveIn(packOf(t, "scout", map[string]string{
+		"mock/morning_brief.json": `{"beats":[{"outbox":{"type":"delivery","path":"missing.md","title":"Daily"}}],"say":"Done"}`,
+	}), nil)
+	w.do("POST", "/api/residents/"+r+"/trial", nil)
+	w.idle(r)
+	if status := str(w.do("GET", "/api/residents/"+r, nil), "runs", 0, "status"); status != "empty" {
+		t.Fatal(status)
+	}
+	if ms := w.of(r, "failure"); len(ms) != 1 || ms[0]["needs_you"] != true || str(ms[0], "actions", 0, "key") != "rerun" {
+		t.Fatal(w.messages("resident=" + r))
+	}
+}
+
+func TestSilentTrialIsEmpty(t *testing.T) {
+	w := newWorld(t, clock.Real{})
+	r := w.moveIn(packOf(t, "scout", map[string]string{"mock/morning_brief.json": "{}"}), nil)
+	w.do("POST", "/api/residents/"+r+"/trial", nil)
+	w.idle(r)
+	if status := str(w.do("GET", "/api/residents/"+r, nil), "runs", 0, "status"); status != "empty" {
+		t.Fatal(status)
+	}
+}

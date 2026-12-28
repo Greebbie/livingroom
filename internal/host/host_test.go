@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -218,10 +219,11 @@ func TestOutboxCannotReachOut(t *testing.T) {
 	id := str(w.do("POST", "/api/residents/"+r+"/trial", nil), "run", "id")
 	eventually(t, "the run to end", func() bool { return w.run(r, id)["status"] == "empty" })
 	ms := w.messages("resident=" + r)
-	if len(ms) != 5 {
+	// Five rejections and one decision about the empty run.
+	if len(ms) != 6 || str(ms[0], "kind") != "failure" || str(ms[0], "actions", 0, "key") != "rerun" {
 		t.Fatal(ms)
 	}
-	for _, m := range ms {
+	for _, m := range ms[1:] {
 		if str(m, "kind") != "note" || get(m, "delivery") != nil || get(m, "operation") != nil {
 			t.Error(m)
 		}
@@ -378,5 +380,57 @@ func TestOpenButtonStartsNoRun(t *testing.T) {
 	got := w.do("POST", path+str(brief, "actions", 1, "key"), nil)
 	if got["run"] == nil || got["delivery_id"] != "" || runs() != before+1 {
 		t.Fatal("an ordinary button must start a run", got)
+	}
+}
+
+// Short stored values are in ordinary text as well. They must neither stop the
+// export of the examples nor change a word in them.
+func TestExportWithShortStoredKeys(t *testing.T) {
+	for _, name := range []string{"scout", "penny"} {
+		w := newWorld(t, clock.Real{})
+		src := packOf(t, name, nil)
+		r := w.moveIn(src, nil)
+		for i, v := range []string{"the", "8", "2026", "brief", "一", "skill"} {
+			w.do("PUT", "/api/residents/"+r+"/tools/t"+strconv.Itoa(i), M{"url": "https://example.invalid", "keys": []string{"Authorization"}, "values": M{"Authorization": v}, "enabled": true})
+		}
+		home, _, err := pack.ReadZip(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before, _, _, err := pack.ParseHome(home)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, folder := range []bool{true, false} {
+			_, files, err := w.h.ExportFiles(r, folder, false)
+			if err != nil {
+				t.Fatal(name, folder, err)
+			}
+			n := 0
+			for f, b := range before.Files {
+				if f == "SOUL.md" || strings.HasPrefix(f, "skills/") {
+					if n++; !bytes.Equal(b, files[f]) {
+						t.Errorf("%s folder=%v: %s changed\n%s\n---\n%s", name, folder, f, b, files[f])
+					}
+				}
+			}
+			if n < 2 {
+				t.Fatal("nothing compared", name)
+			}
+		}
+	}
+}
+
+func TestExportBlocksShortStoredKey(t *testing.T) {
+	w := newWorld(t, clock.Real{})
+	r := w.moveIn(packOf(t, "scout", nil), nil)
+	w.do("PUT", "/api/residents/"+r+"/tools/board", M{"url": "https://example.invalid", "keys": []string{"Authorization"}, "values": M{"Authorization": "q7R6s2"}, "enabled": true})
+	if err := os.WriteFile(w.where(r, "SOUL.md"), []byte("# Scout\n\nq7R6s2\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, folder := range []bool{true, false} {
+		if _, _, err := w.h.ExportFiles(r, folder, false); err == nil {
+			t.Error("exported stored key", folder)
+		}
 	}
 }

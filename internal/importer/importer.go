@@ -264,8 +264,17 @@ func projectSkills(dir string, files map[string][]byte) {
 			have[parts[1]] = true
 		}
 	}
-	for _, root := range []string{".claude/skills", ".agents/skills"} {
-		more, _, err := pack.ReadDir(filepath.Join(dir, filepath.FromSlash(root)), nil)
+	for _, hidden := range []string{".claude", ".agents"} {
+		// WalkDir skips links below its root, but not in the root itself.
+		parent := filepath.Join(dir, hidden)
+		if st, err := os.Lstat(parent); err != nil || !st.IsDir() {
+			continue
+		}
+		root := filepath.Join(parent, "skills")
+		if st, err := os.Lstat(root); err != nil || !st.IsDir() {
+			continue
+		}
+		more, _, err := pack.ReadDir(root, nil)
 		if err != nil {
 			continue // most folders have none
 		}

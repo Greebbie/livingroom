@@ -130,3 +130,31 @@ func TestAutomationsMD(t *testing.T) {
 		t.Fatalf("%+v", out)
 	}
 }
+
+func TestArchiveNamesMustBeDistinct(t *testing.T) {
+	for _, other := range []string{"skills/x/skill.md", "skills/x/SKILL.md/child", "skills/x/SKILL.md.", "skills/x/bad\x00name"} {
+		z, err := ZipFiles(map[string][]byte{"skills/x/SKILL.md": nil, other: nil})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := ReadZip(z); err == nil {
+			t.Error("accepted", other)
+		}
+	}
+}
+
+func TestEmbeddedKeysStayOut(t *testing.T) {
+	const key = "sk-abcdefghijklmnop1234"
+	files := sample(t, "penny")
+	const action = "actions/create_ticket.json"
+	files[action] = bytes.ReplaceAll(files[action], []byte("{{conn.key}}"), []byte(key))
+	if _, _, _, err := ParseHome(files); err == nil {
+		t.Error("imported literal authorization")
+	}
+	h := Home{Files: map[string][]byte{"skills/x/ref.md": []byte("hello\xff\n" + key + "\n")}}
+	for _, out := range []map[string][]byte{h.Folder(false), h.Package(false)} {
+		if bytes.Contains(out["skills/x/ref.md"], []byte(key)) {
+			t.Error("exported key in non-UTF8 file")
+		}
+	}
+}

@@ -315,7 +315,10 @@ func checkStep(known map[string]bool, h *HTTPStep, c *CmdStep) error {
 	for k := range known {
 		hdr[k] = true
 	}
-	for _, v := range h.Headers {
+	for k, v := range h.Headers {
+		if knownKey.MatchString(v) || (strings.EqualFold(k, "Authorization") || strings.EqualFold(k, "X-API-Key")) && v != "" && !slices.Contains(Placeholders(v), "conn.key") {
+			return lang.Errorf("请求头中不能直接填写密钥，请使用 {{conn.key}}")
+		}
 		if err := checkNames(hdr, v); err != nil {
 			return err
 		}

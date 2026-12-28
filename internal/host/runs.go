@@ -718,19 +718,17 @@ func (h *Host) finish(run *store.Run, res executor.Result, runErr error) error {
 		}
 		if empty {
 			status, line = store.RunEmpty, lang.Sprintf("%s：已结束，未交付成果", title(run))
-		}
-		if runErr == nil && len(ms) == 0 {
+			if text = strings.TrimSpace(text + "\n\n" + trouble); text == "" {
+				text = lang.T("运行已结束，但没有交付任何内容") + lang.T("。")
+			}
+			if _, err := tx.AddMessage(failure(run, lang.T("已结束，未交付成果"), text, now)); err != nil {
+				return err
+			}
+		} else if runErr == nil && len(ms) == 0 {
 			if text == "" {
 				runErr = lang.Errorf("运行已结束，但没有交付任何内容")
 				if trouble != "" {
 					runErr = errors.New(trouble)
-				}
-			} else if empty {
-				if trouble != "" {
-					text += "\n\n" + trouble
-				}
-				if _, err := tx.AddMessage(failure(run, lang.T("已结束，未交付成果"), text, now)); err != nil {
-					return err
 				}
 			} else if _, err := tx.AddMessage(&store.Message{ResidentID: run.ResidentID, RunID: run.ID, Kind: "note", Body: text, CreatedAt: now}); err != nil {
 				return err

@@ -399,16 +399,21 @@ func ReadZip(data []byte) (files map[string][]byte, top string, err error) {
 	}
 	files = map[string][]byte{}
 	total := int64(0)
+	names := map[string]bool{}
 	for _, f := range zr.File {
 		if strings.HasSuffix(f.Name, "/") || strings.HasPrefix(f.Name, "__MACOSX/") || slices.Contains(litter, path.Base(f.Name)) {
 			continue
 		}
-		if !fs.ValidPath(f.Name) || strings.ContainsAny(f.Name, `\:`) || !f.Mode().IsRegular() {
+		if !fs.ValidPath(f.Name) || strings.ContainsAny(f.Name, "\\:\x00") || !f.Mode().IsRegular() ||
+			slices.ContainsFunc(strings.Split(f.Name, "/"), func(part string) bool { return strings.TrimRight(part, ". ") != part }) {
 			return nil, "", lang.Errorf("包含不安全的路径：%q", f.Name)
 		}
-		if _, dup := files[f.Name]; dup || len(files) >= maxFiles {
+		// An archive must also unpack unambiguously on case-insensitive volumes.
+		key := strings.ToLower(f.Name)
+		if names[key] || len(files) >= maxFiles {
 			return nil, "", lang.Errorf("包含重复或过多的文件：%q", f.Name)
 		}
+		names[key] = true
 		r, err := f.Open()
 		if err != nil {
 			return nil, "", err
@@ -422,6 +427,13 @@ func ReadZip(data []byte) (files map[string][]byte, top string, err error) {
 			return nil, "", lang.Errorf("解压后过大")
 		}
 		files[f.Name] = b
+	}
+	for n := range names {
+		for i, c := range n {
+			if c == '/' && names[n[:i]] {
+				return nil, "", lang.Errorf("包含不安全的路径：%q", n)
+			}
+		}
 	}
 	for n := range files {
 		dir, _, ok := strings.Cut(n, "/")
@@ -580,8 +592,11 @@ func ParseHome(files map[string][]byte) (h *Home, left []string, scrubbed int, e
 			actions[strings.TrimSuffix(rest, ".json")] = b
 		case n == "SOUL.md" || n == "MEMORY.md" || (dir == "memory" && path.Ext(n) == ".md") || dir == "skills" || (dir == "mock" && path.Ext(n) == ".json"):
 			b, c := scrubFile(n, b)
+			if scrubbed += c; b == nil {
+				left = append(left, n)
+				continue
+			}
 			h.Files[n] = b
-			scrubbed += c
 		default:
 			left = append(left, n)
 		}
@@ -607,8 +622,13 @@ func ParseHome(files map[string][]byte) (h *Home, left []string, scrubbed int, e
 	return h, left, scrubbed, nil
 }
 
+// scrubFile takes the lines with keys out of a text. It is nil for any other file
+// with a key in it, which cannot be passed on: without a line it would be broken.
 func scrubFile(n string, b []byte) ([]byte, int) {
 	if !utf8.Valid(b) {
+		if knownKey.Match(b) || pemStart.Match(b) {
+			return nil, 1
+		}
 		return b, 0
 	}
 	s, c := Scrub(string(b), path.Ext(n) != ".md")
@@ -681,7 +701,9 @@ func (h *Home) out(memory bool) map[string][]byte {
 		if isJournal(n) || (isMemory(n) && !memory) || Refused(n) {
 			continue
 		}
-		out[n], _ = scrubFile(n, b)
+		if b, _ = scrubFile(n, b); b != nil {
+			out[n] = b
+		}
 	}
 	return out
 }

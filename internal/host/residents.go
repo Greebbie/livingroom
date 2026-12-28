@@ -10,9 +10,11 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/Greebbie/livingroom/internal/executor"
@@ -1335,6 +1337,18 @@ func (h *Host) portableHome(id string) (*pack.Home, error) {
 	})
 }
 
+// holds says whether b contains the stored key k. A short one counts only as a
+// word of its own with letters and digits in it: anything less is in ordinary
+// text as well, and an export that is refused for the word "test" helps nobody.
+func holds(b []byte, k string) bool {
+	if len(k) >= 8 {
+		return bytes.Contains(b, []byte(k))
+	}
+	digits := strings.ContainsAny(k, "0123456789")
+	letters := strings.ContainsFunc(k, unicode.IsLetter)
+	return len(k) >= 5 && digits && letters && regexp.MustCompile(`(^|[^A-Za-z0-9])`+regexp.QuoteMeta(k)+`($|[^A-Za-z0-9])`).Match(b)
+}
+
 // ExportFiles is the content of an export: a .resident, or a <name>-export
 // folder that Orca and others can read.
 func (h *Host) ExportFiles(id string, folder, memory bool) (name string, files map[string][]byte, err error) {
@@ -1349,7 +1363,7 @@ func (h *Host) ExportFiles(id string, folder, memory bool) (name string, files m
 	}
 	for _, k := range h.secrets.All() {
 		for f, b := range files {
-			if len(k) >= 8 && bytes.Contains(b, []byte(k)) {
+			if holds(b, k) {
 				return "", nil, conflict("%s 中包含密钥，无法导出。请先删除密钥。", f)
 			}
 		}
